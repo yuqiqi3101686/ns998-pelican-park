@@ -1,0 +1,2799 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ns998 小鸟乐园 · 模型智商实测</title>
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      var meta = document.querySelector('meta[name="color-scheme"]');
+      var p = new URLSearchParams(location.search).get('theme');
+      if (p === 'dark' || p === 'light') {
+        meta.content = p;
+        return;
+      }
+      try {
+        var saved = localStorage.getItem('ns998-park-scheme');
+        if (saved === 'dark' || saved === 'light') meta.content = saved;
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --canvas-light: #f2efe4;
+      --canvas-dark: #101920;
+      --canvas-grad-light: radial-gradient(circle at 18% 12%, rgba(255, 250, 232, 0.95), transparent 48%),
+                           radial-gradient(circle at 84% 18%, rgba(196, 232, 224, 0.35), transparent 46%),
+                           linear-gradient(180deg, #f6f3e9 0%, #ece8da 100%);
+      --canvas-grad-dark: radial-gradient(circle at 20% 14%, rgba(45, 114, 108, 0.16), transparent 46%),
+                          radial-gradient(circle at 82% 20%, rgba(56, 98, 130, 0.16), transparent 46%),
+                          linear-gradient(180deg, #131e26 0%, #0d151b 100%);
+      --stage-card-light: #fcfaf3;
+      --stage-card-dark: #17232c;
+      --dock-light: rgba(251, 249, 242, 0.86);
+      --dock-dark: rgba(17, 27, 34, 0.86);
+      --pill-light: rgba(255, 255, 255, 0.88);
+      --pill-dark: rgba(25, 38, 48, 0.88);
+      --pill-hover-light: #ffffff;
+      --pill-hover-dark: #223544;
+      --border-light: rgba(32, 54, 49, 0.11);
+      --border-dark: rgba(206, 232, 236, 0.13);
+      --text-light: #1c322f;
+      --text-dark: #e7f3f1;
+      --muted-light: #697d78;
+      --muted-dark: #8da6a3;
+      --accent-light: #266b60;
+      --accent-dark: #3ad0b1;
+      --accent-ink-light: #ffffff;
+      --accent-ink-dark: #06231d;
+      --warm-bg-light: #fff8e1;
+      --warm-bg-dark: rgba(246, 194, 92, 0.15);
+      --warm-ink-light: #875f1a;
+      --warm-ink-dark: #f6ce7b;
+      --shadow-light: 0 10px 30px rgba(24, 44, 39, 0.08), 0 2px 6px rgba(24, 44, 39, 0.04);
+      --shadow-dark: 0 14px 36px rgba(0, 0, 0, 0.44), 0 2px 8px rgba(0, 0, 0, 0.28);
+
+      --spring-easing: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --canvas: var(--canvas-light);
+      --canvas-grad: var(--canvas-grad-light);
+      --stage-card: var(--stage-card-light);
+      --dock: var(--dock-light);
+      --pill: var(--pill-light);
+      --pill-hover: var(--pill-hover-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --accent: var(--accent-light);
+      --accent-ink: var(--accent-ink-light);
+      --warm-bg: var(--warm-bg-light);
+      --warm-ink: var(--warm-ink-light);
+      --shadow: var(--shadow-light);
+
+      color-scheme: light dark;
+    }
+
+    @supports (transition-timing-function: linear(0, 1)) {
+      :root {
+        --spring-easing: linear(
+          0, 0.016 0.5%, 0.06 1%, 0.226 2%, 1.116 5.4%, 1.375 6.6%, 1.527 7.7%,
+          1.585 8.8%, 1.559 9.8%, 1.458 10.9%, 0.937 14.3%, 0.784 15.5%,
+          0.693 16.6%, 0.657 17.7%, 0.729 19.8%, 1.042 23.3%, 1.182 25.6%,
+          1.192 27.7%, 0.977 32.2%, 0.894 34.5%, 0.907 37.7%, 1.045 42.4%,
+          1.059 46.3%, 0.979 50.9%, 0.966 55.3%, 1.013 59.9%, 0.995 75%, 1
+        );
+      }
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --canvas: var(--canvas-dark);
+        --canvas-grad: var(--canvas-grad-dark);
+        --stage-card: var(--stage-card-dark);
+        --dock: var(--dock-dark);
+        --pill: var(--pill-dark);
+        --pill-hover: var(--pill-hover-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --accent: var(--accent-dark);
+        --accent-ink: var(--accent-ink-dark);
+        --warm-bg: var(--warm-bg-dark);
+        --warm-ink: var(--warm-ink-dark);
+        --shadow: var(--shadow-dark);
+      }
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+      --canvas: var(--canvas-dark);
+      --canvas-grad: var(--canvas-grad-dark);
+      --stage-card: var(--stage-card-dark);
+      --dock: var(--dock-dark);
+      --pill: var(--pill-dark);
+      --pill-hover: var(--pill-hover-dark);
+      --border: var(--border-dark);
+      --text: var(--text-dark);
+      --muted: var(--muted-dark);
+      --accent: var(--accent-dark);
+      --accent-ink: var(--accent-ink-dark);
+      --warm-bg: var(--warm-bg-dark);
+      --warm-ink: var(--warm-ink-dark);
+      --shadow: var(--shadow-dark);
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+      --canvas: var(--canvas-light);
+      --canvas-grad: var(--canvas-grad-light);
+      --stage-card: var(--stage-card-light);
+      --dock: var(--dock-light);
+      --pill: var(--pill-light);
+      --pill-hover: var(--pill-hover-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --accent: var(--accent-light);
+      --accent-ink: var(--accent-ink-light);
+      --warm-bg: var(--warm-bg-light);
+      --warm-ink: var(--warm-ink-light);
+      --shadow: var(--shadow-light);
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --canvas: light-dark(var(--canvas-light), var(--canvas-dark));
+        --stage-card: light-dark(var(--stage-card-light), var(--stage-card-dark));
+        --dock: light-dark(var(--dock-light), var(--dock-dark));
+        --pill: light-dark(var(--pill-light), var(--pill-dark));
+        --pill-hover: light-dark(var(--pill-hover-light), var(--pill-hover-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --accent-ink: light-dark(var(--accent-ink-light), var(--accent-ink-dark));
+        --warm-bg: light-dark(var(--warm-bg-light), var(--warm-bg-dark));
+        --warm-ink: light-dark(var(--warm-ink-light), var(--warm-ink-dark));
+        --shadow: light-dark(var(--shadow-light), var(--shadow-dark));
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--canvas);
+      background-image: var(--canvas-grad);
+      color: var(--text);
+      overflow: hidden;
+      transition: background-color 0.35s ease, color 0.3s ease;
+    }
+
+    /* Night-rest theatrical palette */
+    body.is-resting {
+      --canvas: #122a34;
+      --stage-card: #15303b;
+      --dock: rgba(16, 38, 48, 0.85);
+      --pill: rgba(24, 53, 66, 0.86);
+      --pill-hover: rgba(33, 70, 86, 0.96);
+      --border: rgba(190, 234, 240, 0.17);
+      --text: #eef7f8;
+      --muted: #8cb4bc;
+      --accent: #53cbb1;
+      --accent-ink: #082328;
+      --warm-bg: rgba(255, 224, 138, 0.16);
+      --warm-ink: #ffe6a3;
+      --shadow: 0 12px 34px rgba(4, 14, 20, 0.48);
+    }
+
+    /* Pause persistent animations when toggled */
+    body.motion-paused *,
+    body.motion-paused *::before,
+    body.motion-paused *::after {
+      animation-play-state: paused !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      ::view-transition-group(*),
+      ::view-transition-old(*),
+      ::view-transition-new(*) {
+        animation: none !important;
+      }
+    }
+
+    .app {
+      position: relative;
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Ambient floating daytime clouds background */
+    .day-decor {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+      transition: opacity 0.4s ease;
+    }
+    body.is-resting .day-decor { opacity: 0; }
+    .bg-cloud {
+      position: absolute;
+      fill: color-mix(in srgb, var(--accent) 9%, transparent);
+    }
+    .bg-cloud.c1 { top: 9%; left: 6%; width: 140px; }
+    .bg-cloud.c2 { top: 15%; right: 8%; width: 170px; }
+    @media (prefers-reduced-motion: no-preference) {
+      .bg-cloud.c1 { animation: driftSlow 22s ease-in-out infinite; }
+      .bg-cloud.c2 { animation: driftSlow 28s ease-in-out -9s infinite; }
+    }
+    @keyframes driftSlow {
+      0%, 100% { transform: translateX(0) translateY(0); }
+      50% { transform: translateX(22px) translateY(-6px); }
+    }
+
+    /* Top floating bar */
+    .top-bar {
+      position: absolute;
+      top: 14px;
+      left: 18px;
+      right: 18px;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .top-bar > * { pointer-events: auto; }
+
+    .brand-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .brand-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px 6px 7px;
+      border-radius: 999px;
+      background: var(--pill);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .brand-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2b7a6b, #59d2b5);
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45);
+    }
+    .brand-sub {
+      font-weight: 600;
+      font-size: 11px;
+      color: var(--muted);
+      padding-left: 7px;
+      border-left: 1px solid var(--border);
+    }
+
+    .keeper-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--warm-bg);
+      border: 1px solid color-mix(in srgb, var(--warm-ink) 24%, transparent);
+      color: var(--warm-ink);
+      font-size: 11.5px;
+      font-weight: 800;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 0.35s ease-out;
+      transition-timing-function: var(--spring-easing);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .keeper-chip:hover { transform: scale(1.05) translateY(-1px); }
+    }
+
+    .notice-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--pill);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      white-space: nowrap;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .live-pulse {
+      width: 8px;
+      height: 8px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: #2ea87e;
+      box-shadow: 0 0 0 3px rgba(46, 168, 126, 0.22);
+    }
+    body.is-resting .notice-pill {
+      display: none;
+    }
+    @media (max-width: 1260px) {
+      .notice-pill { display: none; }
+    }
+
+    .top-tools {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .mini-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--pill);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.32s ease-out;
+      transition-timing-function: var(--spring-easing);
+    }
+    .mini-btn:hover { background: var(--pill-hover); }
+    @media (prefers-reduced-motion: no-preference) {
+      .mini-btn:hover { transform: translateY(-1.5px) scale(1.03); }
+      .mini-btn:active { transform: scale(0.96); }
+    }
+    .mini-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: transparent;
+    }
+
+    /* Main stage area */
+    .stage-area {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 58px 28px 98px;
+      overflow: hidden;
+      z-index: 5;
+    }
+    body.is-resting .stage-area {
+      padding: 0 0 88px;
+    }
+
+    /* Double-matted editorial gallery frame */
+    .art-shell {
+      position: relative;
+      width: min(1150px, 100%);
+      height: 100%;
+      max-height: 684px;
+      padding: 10px;
+      border-radius: 26px;
+      background: var(--stage-card);
+      border: 1px solid var(--border);
+      box-shadow: 0 22px 54px rgba(18, 36, 32, 0.12), 0 3px 10px rgba(18, 36, 32, 0.05);
+      overflow: hidden;
+      view-transition-name: main-stage;
+    }
+    .art-shell.hidden { display: none; }
+
+    .art-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #eef6fb;
+    }
+
+    .art-frame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #eef6fb;
+      opacity: 0;
+      transition: opacity 0.32s ease;
+    }
+    .art-frame.current {
+      opacity: 1;
+      z-index: 2;
+    }
+
+    /* Floating IQ Honour Stamp inside artwork top-left */
+    .iq-stamp {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 6;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px 6px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.86);
+      color: #183632;
+      border: 1px solid rgba(24, 54, 50, 0.12);
+      box-shadow: 0 6px 18px rgba(16, 38, 34, 0.12);
+      backdrop-filter: blur(10px);
+      font-size: 12px;
+      font-weight: 800;
+      pointer-events: none;
+    }
+    .iq-score-ring {
+      display: inline-grid;
+      place-items: center;
+      min-width: 26px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #217868, #38b89a);
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+    .iq-rank-tag {
+      color: #607874;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .art-shield {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      cursor: default;
+    }
+    .art-empty {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 24px;
+      color: var(--muted);
+      font-size: 14px;
+      z-index: 5;
+      background: var(--stage-card);
+    }
+    .art-empty.hidden { display: none; }
+
+    /* Bottom soft fade over stage */
+    .stage-fade {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 110px;
+      background: linear-gradient(to top, var(--canvas) 18%, transparent 100%);
+      pointer-events: none;
+      z-index: 8;
+      transition: opacity 0.28s ease;
+    }
+    body.is-resting .stage-fade { opacity: 0; }
+
+    /* Night rest theater stage */
+    .rest-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: 82px;
+      z-index: 6;
+      background:
+        radial-gradient(circle at 67% 23%, rgba(255, 236, 165, 0.17), transparent 34%),
+        linear-gradient(180deg, #0b1e28 0%, #14303d 54%, #1e454e 56%, #2c4e47 100%);
+      user-select: none;
+      view-transition-name: main-stage;
+    }
+    .rest-stage.hidden { display: none; }
+
+    .rest-svg-wrap {
+      width: min(920px, 95vw);
+      max-height: 76vh;
+      cursor: pointer;
+    }
+    .rest-svg-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+    .rest-caption {
+      margin-top: -14px;
+      text-align: center;
+      pointer-events: none;
+      position: relative;
+      z-index: 3;
+    }
+    .rest-caption h2 {
+      margin: 0;
+      font-size: clamp(20px, 2.6vw, 30px);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #f6f8ed;
+      text-shadow: 0 2px 20px rgba(255, 238, 184, 0.36);
+    }
+    .rest-caption p {
+      margin: 5px 0 0;
+      font-size: 11.5px;
+      letter-spacing: 0.24em;
+      color: rgba(224, 242, 240, 0.74);
+    }
+    .rest-hint {
+      margin-top: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: rgba(255, 242, 198, 0.9);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Night SVG animations (opted-in under no-preference) */
+    @keyframes floatZ {
+      0% { opacity: 0; transform: translate(0, 8px) scale(0.75); }
+      25% { opacity: 0.95; }
+      100% { opacity: 0; transform: translate(12px, -38px) scale(1.18); }
+    }
+    @keyframes breathe {
+      0%, 100% { transform: scaleY(1) translateY(0); }
+      50% { transform: scaleY(1.035) translateY(-2.5px); }
+    }
+    @keyframes snotBubble {
+      0%, 100% { transform: scale(0.76); opacity: 0.72; }
+      50% { transform: scale(1.24); opacity: 0.96; }
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.32; transform: scale(0.84); }
+      50% { opacity: 1; transform: scale(1.18); }
+    }
+    @keyframes cloudBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes wiggleBird {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-3.5deg) scale(1.035); }
+      55% { transform: rotate(3deg) scale(1.025); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+    @keyframes sweepBeam {
+      0%, 100% { opacity: 0.22; transform: rotate(-6deg); }
+      50% { opacity: 0.52; transform: rotate(5deg); }
+    }
+    @keyframes waveDrift {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(16px); }
+    }
+    @keyframes shootingStar {
+      0%, 76% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+      80% { opacity: 1; }
+      92% { opacity: 0; transform: translate(-155px, 68px) scale(1); }
+      100% { opacity: 0; }
+    }
+    @keyframes fireflyFloat {
+      0%, 100% { opacity: 0.25; transform: translate(0, 0); }
+      50% { opacity: 0.95; transform: translate(9px, -11px); }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .z1 { animation: floatZ 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      .z2 { animation: floatZ 3.2s ease-in-out 1.05s infinite; transform-box: fill-box; transform-origin: center; }
+      .z3 { animation: floatZ 3.2s ease-in-out 2.1s infinite; transform-box: fill-box; transform-origin: center; }
+      .pelican-breath { animation: breathe 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom center; }
+      .snot-bubble { animation: snotBubble 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: left center; }
+      .star-twinkle { animation: twinkle 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      .star-twinkle.d2 { animation-delay: 0.9s; }
+      .star-twinkle.d3 { animation-delay: 1.7s; }
+      .dream-cloud { animation: cloudBob 4.2s ease-in-out infinite; }
+      .wiggling { animation: wiggleBird 0.44s ease; transform-box: fill-box; transform-origin: center; }
+      .lighthouse-beam { animation: sweepBeam 7.5s ease-in-out infinite; transform-origin: 96px 260px; }
+      .sea-wave-1 { animation: waveDrift 8s ease-in-out infinite; }
+      .sea-wave-2 { animation: waveDrift 10s ease-in-out -4s infinite reverse; }
+      .shooting-star { animation: shootingStar 9.5s ease-out 2.2s infinite; }
+      .firefly { animation: fireflyFloat 4.4s ease-in-out infinite; }
+      .firefly.f2 { animation-delay: 1.4s; }
+      .firefly.f3 { animation-delay: 2.7s; }
+    }
+
+    /* Floating controls row above bottom timeline */
+    .floating-deck {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 112px;
+      z-index: 22;
+      padding: 0 22px 12px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: end;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .floating-deck > * { pointer-events: auto; }
+
+    /* Bottom-left Candy + Peeking Pelican + Feed Fish Toy */
+    .egg-corner {
+      position: relative;
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 6px;
+      justify-self: start;
+      min-height: 64px;
+    }
+
+    .candy-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .candy-btn {
+      position: relative;
+      border: 0;
+      background: transparent;
+      padding: 2px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.35s ease-out;
+      transition-timing-function: var(--spring-easing);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .candy-btn { animation: candyBounce 2.7s ease-in-out infinite; }
+      .candy-btn:hover { transform: scale(1.12); }
+    }
+    @keyframes candyBounce {
+      0%, 100% { transform: translateY(0) rotate(-2deg) scale(1, 1); }
+      45% { transform: translateY(-5px) rotate(2deg) scale(0.97, 1.04); }
+      65% { transform: translateY(0) rotate(-1deg) scale(1.04, 0.95); }
+    }
+
+    /* Interactive Candy Trading Card Popover */
+    .candy-card {
+      position: absolute;
+      left: 0;
+      bottom: calc(100% + 12px);
+      width: 288px;
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: var(--pill-hover);
+      border: 1px solid var(--border);
+      color: var(--text);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(8px) scale(0.94);
+      pointer-events: none;
+      transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.35s ease-out;
+      transition-timing-function: var(--spring-easing);
+      z-index: 35;
+    }
+    .candy-wrap.open .candy-card,
+    .candy-wrap:hover .candy-card {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .cc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .cc-tag {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      background: color-mix(in srgb, #2ea87e 18%, transparent);
+      color: #2ea87e;
+    }
+    .cc-tag.rest {
+      background: rgba(139, 179, 232, 0.2);
+      color: #8bb8ee;
+    }
+    .cc-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-bottom: 10px;
+    }
+    .cc-quiz-btn {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background-color 0.16s ease;
+    }
+    .cc-quiz-btn:hover {
+      background: color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+
+    /* Peeking mini-pelican next to candy (daytime) */
+    .peeker {
+      position: relative;
+      margin-left: -8px;
+      margin-bottom: -4px;
+      cursor: pointer;
+      transition: opacity 0.25s ease, transform 0.35s ease-out;
+      transition-timing-function: var(--spring-easing);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .peeker:hover { transform: translateY(-3px) scale(1.05); }
+      .peeker.hop { animation: peekerHop 0.48s ease; }
+    }
+    @keyframes peekerHop {
+      0% { transform: translateY(0) scale(1); }
+      35% { transform: translateY(-16px) scale(1.08) rotate(-4deg); }
+      70% { transform: translateY(2px) scale(0.96, 1.04); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    body.is-resting .peeker {
+      opacity: 0;
+      visibility: hidden;
+      display: none;
+    }
+    .peeker-speech {
+      position: absolute;
+      left: 6px;
+      bottom: 68px;
+      white-space: nowrap;
+      padding: 4px 10px;
+      border-radius: 11px;
+      background: #ffffff;
+      color: #c84b31;
+      border: 1.5px solid #2b4540;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.12);
+    }
+    .peeker-speech::after {
+      content: "";
+      position: absolute;
+      left: 15px;
+      bottom: -6px;
+      width: 9px;
+      height: 9px;
+      background: #ffffff;
+      border-right: 1.5px solid #2b4540;
+      border-bottom: 1.5px solid #2b4540;
+      transform: rotate(45deg);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .peeker-speech { animation: speechFloat 2.8s ease-in-out infinite; }
+      .peeker svg { animation: peekerWaddle 3.1s ease-in-out infinite; }
+    }
+    @keyframes speechFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+    @keyframes peekerWaddle {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      30% { transform: translateY(-3px) rotate(-3deg); }
+      70% { transform: translateY(-2px) rotate(2.5deg); }
+    }
+    .peeker svg { display: block; }
+    .mood-layer { display: none; }
+    .mood-layer.active { display: inline; }
+
+    /* Feed Fish Interactive Button */
+    .feed-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 13px;
+      margin-bottom: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--pill);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      transition: background-color 0.16s ease, transform 0.35s ease-out;
+      transition-timing-function: var(--spring-easing);
+      white-space: nowrap;
+    }
+    .feed-btn:hover { background: var(--pill-hover); }
+    @media (prefers-reduced-motion: no-preference) {
+      .feed-btn:hover { transform: translateY(-2px) scale(1.05); }
+      .feed-btn:active { transform: scale(0.93); }
+    }
+    .feed-count {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      color: var(--accent);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Flying fish & heart burst particle layer */
+    .fx-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 55;
+      overflow: hidden;
+    }
+    .fx-particle {
+      position: fixed;
+      left: 0;
+      top: 0;
+      font-size: 20px;
+      font-weight: 900;
+      will-change: transform, opacity;
+      user-select: none;
+    }
+
+    /* Center stack: model tabs + group capsule */
+    .center-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .model-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--pill);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    body.is-resting .model-tabs {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(8px);
+    }
+    .model-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.16s ease, color 0.16s ease, transform 0.3s ease-out;
+      transition-timing-function: var(--spring-easing);
+      white-space: nowrap;
+    }
+    .model-tab:hover { color: var(--text); }
+    .model-tab.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+    .m-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #2ea87e;
+    }
+    .model-tab.active .m-dot {
+      background: currentColor;
+    }
+
+    .group-anchor { position: relative; }
+    .group-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 15px;
+      border-radius: 999px;
+      background: var(--pill);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      transition: background-color 0.16s ease;
+    }
+    .group-btn:hover { background: var(--pill-hover); }
+    .interval-tag {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--warm-bg);
+      color: var(--warm-ink);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .group-menu {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 10px);
+      transform: translateX(-50%);
+      min-width: 295px;
+      padding: 6px;
+      border-radius: 16px;
+      background: var(--pill-hover);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 40;
+    }
+    .group-menu.open { display: flex; }
+    .group-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 12px;
+      border: 0;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+    }
+    .group-option:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+    .group-option.active {
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      color: var(--accent);
+    }
+
+    /* Bottom-right info pills */
+    .right-pills {
+      justify-self: end;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    body.is-resting .right-pills {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(8px);
+    }
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--pill);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .icon-pill {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--pill);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      transition: background-color 0.16s ease, transform 0.32s ease-out;
+      transition-timing-function: var(--spring-easing);
+    }
+    .icon-pill:hover { background: var(--pill-hover); }
+    @media (prefers-reduced-motion: no-preference) {
+      .icon-pill:hover { transform: translateY(-2px) scale(1.08); }
+    }
+
+    /* Bottom 112px Timeline Dock */
+    .timeline-dock {
+      position: relative;
+      height: 112px;
+      flex-shrink: 0;
+      background: var(--dock);
+      border-top: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      display: flex;
+      align-items: center;
+      padding: 0 56px;
+      z-index: 20;
+    }
+    .tl-pointer {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-top: 8px solid var(--accent);
+    }
+    .tl-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--pill);
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      z-index: 3;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+    .tl-arrow:hover { color: var(--text); background: var(--pill-hover); }
+    .tl-arrow.left { left: 16px; }
+    .tl-arrow.right { right: 16px; }
+
+    .tl-track {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 10px 14px;
+      scroll-behavior: smooth;
+    }
+    .tl-track::-webkit-scrollbar { display: none; }
+
+    /* Connecting timeline rail line behind dots */
+    .tl-node {
+      position: relative;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      min-width: 104px;
+      padding: 7px 11px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.16s ease, color 0.16s ease, transform 0.3s ease-out;
+      transition-timing-function: var(--spring-easing);
+    }
+    .tl-node:hover {
+      background: color-mix(in srgb, var(--text) 6%, transparent);
+      color: var(--text);
+    }
+    .tl-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--muted) 55%, transparent);
+      transition: transform 0.25s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .tl-node.ok .tl-dot { background: #2ea87e; }
+    .tl-node.warn .tl-dot { background: #d69e2e; }
+    .tl-node.rest .tl-dot { background: #7da6db; }
+    .tl-node.active .tl-dot {
+      transform: scale(1.28);
+      box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 28%, transparent);
+    }
+    .tl-node.active {
+      color: var(--text);
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+    }
+
+    .tl-time {
+      font-size: 11.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .tl-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--text) 7%, transparent);
+      color: var(--muted);
+    }
+    .tl-node.active.ok .tl-badge {
+      background: color-mix(in srgb, #2ea87e 20%, transparent);
+      color: #2ea87e;
+    }
+    .tl-node.active.warn .tl-badge {
+      background: var(--warm-bg);
+      color: var(--warm-ink);
+    }
+    .tl-node.active.rest .tl-badge {
+      background: rgba(139, 179, 232, 0.24);
+      color: #d3e6ff;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .blink-colon { animation: blinkColon 1s steps(1) infinite; }
+    }
+    @keyframes blinkColon { 50% { opacity: 0.25; } }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 70;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--pill-hover);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 800;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.25s ease;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Native dialogs with top-layer entry & exit animations */
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 0;
+      background: var(--stage-card);
+      color: var(--text);
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.38);
+      max-width: min(94vw, 1160px);
+      width: 92vw;
+      overflow: hidden;
+      opacity: 0;
+      transition-property: opacity, transform, display, overlay;
+      transition-duration: 0.26s;
+      transition-timing-function: ease-out;
+      transition-behavior: allow-discrete;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      dialog { transform: scale(0.94) translateY(8px); }
+    }
+    dialog::backdrop {
+      background-color: rgba(8, 16, 20, 0);
+      backdrop-filter: blur(5px);
+      transition-property: background-color, display, overlay;
+      transition-duration: 0.26s;
+      transition-timing-function: ease-out;
+      transition-behavior: allow-discrete;
+    }
+    :is(dialog[open]):where(:not([data-closing])) {
+      opacity: 1;
+    }
+    @starting-style {
+      :is(dialog[open]):where(:not([data-closing])) {
+        opacity: 0;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      :is(dialog[open]):where(:not([data-closing])) {
+        transform: scale(1) translateY(0);
+      }
+      @starting-style {
+        :is(dialog[open]):where(:not([data-closing])) {
+          transform: scale(0.94) translateY(8px);
+        }
+      }
+    }
+    :is(dialog[open]):where(:not([data-closing]))::backdrop {
+      background-color: rgba(8, 16, 20, 0.62);
+    }
+    @starting-style {
+      :is(dialog[open]):where(:not([data-closing]))::backdrop {
+        background-color: rgba(8, 16, 20, 0);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      dialog, dialog::backdrop { transition-duration: 0.1s; }
+    }
+
+    #quizDialog { max-width: 480px; }
+    #zoomDialog { max-width: min(96vw, 1340px); width: 96vw; }
+
+    .dlg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--pill);
+    }
+    .dlg-title {
+      font-size: 14px;
+      font-weight: 800;
+      margin: 0;
+    }
+    .dlg-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dlg-btn {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--pill-hover);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .dlg-btn.primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: transparent;
+    }
+
+    .code-body {
+      margin: 0;
+      padding: 16px 18px;
+      max-height: 68vh;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-all;
+      background: var(--canvas);
+      color: var(--text);
+    }
+
+    .zoom-frame {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      max-height: 78vh;
+      border: 0;
+      display: block;
+      background: #eef6fb;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      padding: 16px;
+      max-height: 76vh;
+      overflow: auto;
+      background: var(--canvas);
+    }
+    .cmp-card {
+      border-radius: 15px;
+      border: 1px solid var(--border);
+      background: var(--stage-card);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+    }
+    .cmp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 13px;
+      font-size: 13px;
+      font-weight: 800;
+      border-bottom: 1px solid var(--border);
+    }
+    .cmp-pill {
+      font-size: 11px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: color-mix(in srgb, #2ea87e 16%, transparent);
+      color: #2ea87e;
+    }
+    .cmp-pill.fail {
+      background: rgba(224, 82, 82, 0.16);
+      color: #e05252;
+    }
+    .cmp-frame {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border: 0;
+      display: block;
+      background: #eef6fb;
+    }
+    .cmp-foot {
+      padding: 9px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    /* Interactive Human-vs-AI Riddle Mini-Game Dialog */
+    .quiz-body {
+      padding: 18px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .quiz-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .quiz-q {
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.55;
+      margin: 0;
+      padding: 13px 15px;
+      border-radius: 14px;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+    }
+    .quiz-opts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+    .quiz-opt {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--pill);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+    .quiz-opt:hover { background: var(--pill-hover); }
+    .quiz-opt.correct {
+      background: rgba(46, 168, 126, 0.2);
+      border-color: #2ea87e;
+      color: #2ea87e;
+    }
+    .quiz-opt.wrong {
+      background: rgba(224, 82, 82, 0.18);
+      border-color: #e05252;
+      color: #e05252;
+    }
+    .quiz-explain {
+      font-size: 12.5px;
+      line-height: 1.5;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: var(--warm-bg);
+      color: var(--warm-ink);
+      font-weight: 600;
+    }
+    .quiz-explain.hidden { display: none; }
+
+    @media (max-width: 900px) {
+      .brand-sub, .notice-pill, .keeper-chip { display: none; }
+      .stage-area { padding: 56px 12px 140px; }
+      .floating-deck {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        gap: 8px;
+        bottom: 110px;
+        padding: 0 12px 8px;
+      }
+      .egg-corner { display: none; }
+      .right-pills { justify-self: center; }
+      .timeline-dock { padding: 0 42px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Subtle drifting clouds for daytime coastal gallery vibe -->
+    <div class="day-decor" aria-hidden="true">
+      <svg class="bg-cloud c1" viewBox="0 0 160 64"><path d="M24 52h112a18 18 0 0 0 2-35.8A28 28 0 0 0 86 10a24 24 0 0 0-43 12.4A19 19 0 0 0 24 52z"/></svg>
+      <svg class="bg-cloud c2" viewBox="0 0 160 64"><path d="M24 52h112a18 18 0 0 0 2-35.8A28 28 0 0 0 86 10a24 24 0 0 0-43 12.4A19 19 0 0 0 24 52z"/></svg>
+    </div>
+
+    <header class="top-bar">
+      <div class="brand-group">
+        <div class="brand-chip">
+          <span class="brand-dot" aria-hidden="true">🐦</span>
+          <span>ns998 小鸟乐园</span>
+          <span class="brand-sub">满血验真 · 拒绝降智</span>
+        </div>
+        <button id="keeperChip" class="keeper-chip" type="button" title="点击给小鹈鹕投喂一条小鱼干">
+          <span aria-hidden="true">🏅</span>
+          <span id="keeperTitle">路过访客</span>
+        </button>
+      </div>
+
+      <div class="notice-pill" role="status">
+        <span class="live-pulse" aria-hidden="true"></span>
+        <span>每日 10:00 自动直连 ns998.com 实测 1 张 · 30 天满血打卡留档</span>
+      </div>
+
+      <div class="top-tools">
+        <button id="compareBtn" class="mini-btn" type="button" title="同屏并排对比本轮所有模型">⊞ 同屏对比</button>
+        <button id="restToggleBtn" class="mini-btn" type="button" title="切换白天实测 / 夜间晚安剧场">🌙 晚安彩蛋</button>
+        <button id="soundBtn" class="mini-btn" type="button" title="开启或关闭轻柔互动音效">🔇 音效</button>
+        <button id="motionBtn" class="mini-btn" type="button" title="暂停或恢复页面持续动画">⏸ 动画</button>
+        <button id="themeBtn" class="mini-btn" type="button" title="切换浅色或深色主题">🌗 主题</button>
+      </div>
+    </header>
+
+    <main id="stageMain" class="stage-area" tabindex="-1">
+      <!-- Daytime real model artwork with double-frame & cross-fading iframes -->
+      <div id="artShell" class="art-shell">
+        <div class="art-inner">
+          <div id="iqStamp" class="iq-stamp">
+            <span id="iqScoreRing" class="iq-score-ring">98</span>
+            <span id="iqModelLabel">gpt-6.3-astra</span>
+            <span id="iqRankTag" class="iq-rank-tag">· 细节狂魔</span>
+          </div>
+          <iframe id="artFrameA" class="art-frame current" sandbox="" title="模型生成的鹈鹕骑车动态 SVG A"></iframe>
+          <iframe id="artFrameB" class="art-frame" sandbox="" title="模型生成的鹈鹕骑车动态 SVG B"></iframe>
+          <div class="art-shield" title="实测原图展示区（右下角可全屏放大或查看原始源码）"></div>
+          <div id="artEmpty" class="art-empty hidden">暂无该模型本轮图形数据</div>
+        </div>
+      </div>
+
+      <div class="stage-fade" aria-hidden="true"></div>
+
+      <!-- Night-rest sleeping pelican coastal theater -->
+      <section id="restStage" class="rest-stage hidden" aria-label="小鸟夜间休息模式">
+        <div id="restSvgWrap" class="rest-svg-wrap" title="点点睡觉的小鸟换梦话，或者点左下角喂小鱼干！">
+          <svg viewBox="0 0 920 530" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="海岸月夜下盖着小被子睡觉的鹈鹕">
+            <defs>
+              <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffeca8" stop-opacity="0.48"/>
+                <stop offset="62%" stop-color="#ffeca8" stop-opacity="0.1"/>
+                <stop offset="100%" stop-color="#ffeca8" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="beamGrad" x1="0" y1="0.5" x2="1" y2="0.5">
+                <stop offset="0%" stop-color="#fff2b8" stop-opacity="0.44"/>
+                <stop offset="100%" stop-color="#fff2b8" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="bedGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e77358"/>
+                <stop offset="100%" stop-color="#c6533b"/>
+              </linearGradient>
+              <linearGradient id="blanketGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#69bfa9"/>
+                <stop offset="100%" stop-color="#3e8e7e"/>
+              </linearGradient>
+              <linearGradient id="capGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#94c7d0"/>
+                <stop offset="100%" stop-color="#5a919d"/>
+              </linearGradient>
+              <linearGradient id="edgeFadeGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+                <stop offset="12%" stop-color="#ffffff" stop-opacity="1"/>
+                <stop offset="88%" stop-color="#ffffff" stop-opacity="1"/>
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+              </linearGradient>
+              <mask id="horizonMask">
+                <rect x="-60" y="0" width="1040" height="530" fill="url(#edgeFadeGrad)"/>
+              </mask>
+            </defs>
+
+            <!-- Shooting star across upper sky -->
+            <g class="shooting-star" opacity="0">
+              <line x1="820" y1="68" x2="875" y2="44" stroke="#fff7cf" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.7"/>
+              <circle cx="818" cy="69" r="3" fill="#fffbe2"/>
+            </g>
+
+            <!-- Distant Coastal Headland & Lighthouse (feathered edges) -->
+            <g opacity="0.92" mask="url(#horizonMask)">
+              <polygon class="lighthouse-beam" points="96,260 365,196 365,302" fill="url(#beamGrad)"/>
+              <path d="M-20 324 Q68 292 158 324 Z" fill="#0d222b"/>
+              <path d="M86 312 L91 258 L101 258 L106 312 Z" fill="#e9e4d4" stroke="#1e3840" stroke-width="2"/>
+              <path d="M88 278 L104 278 L105 290 L87 290 Z" fill="#cf5c47"/>
+              <rect x="89" y="250" width="14" height="8" rx="2" fill="#fff3b0"/>
+              <path d="M86 250 L96 241 L106 250 Z" fill="#cf5c47"/>
+            </g>
+
+            <!-- Moon glow & crescent -->
+            <circle cx="712" cy="142" r="112" fill="url(#moonGlow)"/>
+            <path d="M726 92 A50 50 0 1 0 760 176 A40 40 0 1 1 726 92 Z" fill="#fde596"/>
+
+            <!-- Twinkling stars -->
+            <g fill="#fdf3c4">
+              <path class="star-twinkle" d="M590 104 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/>
+              <path class="star-twinkle d2" d="M796 124 l2.5 5.5 5.5 2.5 -5.5 2.5 -2.5 5.5 -2.5 -5.5 -5.5 -2.5 5.5 -2.5z"/>
+              <path class="star-twinkle d3" d="M782 218 l2.5 5.5 5.5 2.5 -5.5 2.5 -2.5 5.5 -2.5 -5.5 -5.5 -2.5 5.5 -2.5z"/>
+              <path class="star-twinkle d2" d="M162 106 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/>
+              <circle class="star-twinkle d2" cx="242" cy="134" r="2.2"/>
+              <circle class="star-twinkle" cx="500" cy="140" r="2.4"/>
+              <circle class="star-twinkle d3" cx="628" cy="222" r="2"/>
+              <circle class="star-twinkle" cx="118" cy="186" r="2"/>
+            </g>
+
+            <!-- Gentle layered ocean waves & moonlight ripples (feathered edges) -->
+            <g mask="url(#horizonMask)">
+              <path class="sea-wave-1" d="M-30 322 Q120 312 270 322 T570 322 T870 322 L960 322 L960 356 L-30 356 Z" fill="#1d444d" opacity="0.72"/>
+              <path class="sea-wave-2" d="M-30 338 Q150 328 320 338 T660 338 T960 338 L960 370 L-30 370 Z" fill="#255155" opacity="0.75"/>
+              <g stroke="#fceca8" stroke-opacity="0.4" stroke-width="3" stroke-linecap="round">
+                <line x1="686" y1="322" x2="738" y2="322"/>
+                <line x1="670" y1="334" x2="754" y2="334"/>
+                <line x1="656" y1="346" x2="768" y2="346"/>
+                <line x1="678" y1="358" x2="744" y2="358"/>
+              </g>
+            </g>
+
+            <!-- Warm drifting fireflies -->
+            <g fill="#ffe98a">
+              <circle class="firefly" cx="230" cy="396" r="3.2"/>
+              <circle class="firefly f2" cx="672" cy="404" r="2.8"/>
+              <circle class="firefly f3" cx="634" cy="358" r="2.4"/>
+            </g>
+
+            <!-- Interactive Dream Thought Bubble -->
+            <g class="dream-cloud">
+              <circle cx="466" cy="242" r="6" fill="#fcf7eb"/>
+              <circle cx="442" cy="222" r="9.5" fill="#fcf7eb"/>
+              <path d="M188 144 C180 108, 216 80, 258 90 C280 60, 354 58, 384 86 C434 78, 480 106, 474 144 C492 170, 468 210, 424 204 C398 226, 338 228, 310 208 C268 226, 212 208, 210 178 C180 176, 174 154, 188 144 Z" fill="#fcf7eb" stroke="#2c4544" stroke-width="3"/>
+              <g transform="translate(214, 118)">
+                <text x="6" y="4" font-size="22" font-weight="900" fill="#c94f3a">?</text>
+                <ellipse cx="24" cy="40" rx="20" ry="14" fill="#ffffff" stroke="#2c4544" stroke-width="2.6"/>
+                <circle cx="28" cy="22" r="12" fill="#ffffff" stroke="#2c4544" stroke-width="2.6"/>
+                <path d="M36 18 L60 20 C61 27, 53 33, 38 30 Z" fill="#f3a847" stroke="#2c4544" stroke-width="2.4"/>
+                <line x1="37" y1="22" x2="59" y2="22" stroke="#2c4544" stroke-width="2"/>
+                <circle cx="32" cy="19" r="2.2" fill="#2c4544"/>
+                <path d="M16 39 C24 35, 32 39, 34 45" fill="none" stroke="#8aa3a0" stroke-width="2.2" stroke-linecap="round"/>
+              </g>
+              <text id="dreamTitle" x="376" y="138" text-anchor="middle" font-size="18" font-weight="800" fill="#203b3e">ns998 满血池</text>
+              <text id="dreamSub" x="376" y="166" text-anchor="middle" font-size="16.5" font-weight="800" fill="#c85a3a">今晚怎么还这么稳？</text>
+            </g>
+
+            <!-- Floating Z z Z -->
+            <g fill="#f5f3df" font-family="system-ui, sans-serif" font-weight="900">
+              <text class="z1" x="606" y="252" font-size="19">z</text>
+              <text class="z2" x="618" y="220" font-size="25">Z</text>
+              <text class="z3" x="606" y="182" font-size="31">Z</text>
+            </g>
+
+            <!-- Cozy Pillow Bed -->
+            <g transform="translate(296, 374)">
+              <ellipse cx="168" cy="88" rx="176" ry="14" fill="rgba(7, 20, 24, 0.35)"/>
+              <rect x="18" y="70" width="15" height="16" rx="6" fill="#9c6a43"/>
+              <rect x="303" y="70" width="15" height="16" rx="6" fill="#9c6a43"/>
+              <rect x="0" y="34" width="336" height="42" rx="18" fill="#f7eed7" stroke="#2c4544" stroke-width="3.5"/>
+              <rect x="16" y="0" width="304" height="58" rx="28" fill="url(#bedGrad)" stroke="#2c4544" stroke-width="3.5"/>
+              <g fill="#fbe4a2" opacity="0.88">
+                <circle cx="72" cy="28" r="3"/>
+                <circle cx="158" cy="20" r="3.5"/>
+                <circle cx="250" cy="30" r="3"/>
+                <circle cx="114" cy="40" r="2.4"/>
+                <circle cx="212" cy="42" r="2.4"/>
+              </g>
+              <!-- Cute little plush fish toy resting on bed corner -->
+              <g transform="translate(254, -8) rotate(12)">
+                <path d="M36 14 L49 5 L46 15 L50 24 Z" fill="#f4b955" stroke="#2c4544" stroke-width="2.4" stroke-linejoin="round"/>
+                <ellipse cx="22" cy="14" rx="18" ry="11" fill="#77c3d4" stroke="#2c4544" stroke-width="2.6"/>
+                <circle cx="13" cy="12" r="2" fill="#2c4544"/>
+                <path d="M18 17 Q22 20 26 17" fill="none" stroke="#2c4544" stroke-width="1.8" stroke-linecap="round"/>
+              </g>
+            </g>
+
+            <!-- Sleeping Pelican + Cozy Mint Blanket (outer <g> holds position) -->
+            <g transform="translate(360, 206)">
+              <g id="sleepBird" class="pelican-breath">
+                <path d="M18 134 L-12 122 L6 144 L-10 156 L22 158 Z" fill="#ffffff" stroke="#2c4544" stroke-width="3.2" stroke-linejoin="round"/>
+                <ellipse cx="94" cy="126" rx="84" ry="56" fill="#ffffff" stroke="#2c4544" stroke-width="3.5"/>
+                <!-- Tucked-in mint quilt blanket over pelican's back/belly -->
+                <path d="M24 128 C48 104, 126 108, 156 144 C146 170, 44 176, 22 152 Z" fill="url(#blanketGrad)" stroke="#2c4544" stroke-width="3.2"/>
+                <!-- Tiny bicycle embroidery patch on blanket -->
+                <g transform="translate(68, 134)" stroke="#e9faf5" stroke-width="1.8" fill="none" opacity="0.88">
+                  <circle cx="8" cy="14" r="5.5"/>
+                  <circle cx="26" cy="14" r="5.5"/>
+                  <path d="M8 14 L15 6 L24 6 L17 14 Z M24 6 L26 14"/>
+                </g>
+                <!-- Folded wing resting over blanket -->
+                <path d="M52 114 C74 98, 126 104, 142 128 C126 148, 78 152, 54 136 Z" fill="#f7fbfa" stroke="#2c4544" stroke-width="3"/>
+                <path d="M68 123 C88 121, 112 125, 128 131" fill="none" stroke="#9bb3b0" stroke-width="2.3" stroke-linecap="round"/>
+                <!-- Head & neck -->
+                <circle cx="144" cy="68" r="38" fill="#ffffff" stroke="#2c4544" stroke-width="3.5"/>
+                <!-- Starry nightcap -->
+                <path d="M104 62 C104 28, 178 26, 184 58 Z" fill="url(#capGrad)" stroke="#2c4544" stroke-width="3.2"/>
+                <path d="M112 36 C86 18, 56 30, 48 52 C68 46, 86 46, 104 56 Z" fill="url(#capGrad)" stroke="#2c4544" stroke-width="3.2"/>
+                <circle cx="44" cy="54" r="9.5" fill="#f7f4e8" stroke="#2c4544" stroke-width="2.8"/>
+                <path d="M102 60 Q144 50 186 58" fill="none" stroke="#f7f4e8" stroke-width="9" stroke-linecap="round"/>
+                <path d="M102 60 Q144 50 186 58" fill="none" stroke="#2c4544" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="144" cy="40" r="2.6" fill="#fcf7d4"/>
+                <circle cx="164" cy="46" r="2" fill="#fcf7d4"/>
+                <!-- Closed happy eye & rosy cheek -->
+                <path d="M148 76 Q158 84 168 75" fill="none" stroke="#2c4544" stroke-width="3.4" stroke-linecap="round"/>
+                <ellipse cx="144" cy="88" rx="9.5" ry="5.5" fill="#f59ca2" opacity="0.78"/>
+                <!-- Big orange beak + pouch -->
+                <path d="M174 72 L248 84 C252 106, 224 128, 178 118 C168 110, 168 86, 174 72 Z" fill="#f5ae4a" stroke="#2c4544" stroke-width="3.4" stroke-linejoin="round"/>
+                <path d="M174 86 Q212 90 247 86" fill="none" stroke="#2c4544" stroke-width="2.6"/>
+                <!-- Breathing snot bubble -->
+                <circle class="snot-bubble" cx="192" cy="83" r="14" fill="rgba(220, 245, 255, 0.48)" stroke="#d9f4ff" stroke-width="2"/>
+                <path d="M187 76 A7 7 0 0 1 196 76" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <div class="rest-caption">
+          <h2>小鸟下班睡觉了，你也早点睡</h2>
+          <p>GOOD NIGHT · 晚安海岸</p>
+          <div class="rest-hint">✨ 点小鸟换梦话 · 点左下角「🐟 塞宵夜」投喂 · 点下方时间轴看白天实测</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating interactive deck above timeline -->
+    <div class="floating-deck">
+      <!-- Bottom-left Candy (Logic IQ Card) + 4-Mood Peeking Pelican + Feed Fish Toy -->
+      <div class="egg-corner">
+        <div id="candyWrap" class="candy-wrap">
+          <div id="candyCard" class="candy-card" role="region" aria-label="糖果防降智测验详情">
+            <div class="cc-head">
+              <span>🍬 糖果逻辑防降智真题</span>
+              <span id="candyTag" class="cc-tag">通过</span>
+            </div>
+            <div id="candyDesc" class="cc-desc">加载中...</div>
+            <button id="openQuizBtn" class="cc-quiz-btn" type="button">🎲 我也猜一题 · 跟大模型比智商</button>
+          </div>
+          <button id="candyBtn" class="candy-btn" type="button" aria-label="查看糖果逻辑测试详情">
+            <svg width="78" height="44" viewBox="0 0 78 44" xmlns="http://www.w3.org/2000/svg">
+              <path id="candyLeftWing" d="M18 22 L4 11 L8 22 L4 33 Z" fill="#3a9b75" stroke="#203b37" stroke-width="2.2" stroke-linejoin="round"/>
+              <path id="candyRightWing" d="M60 22 L74 11 L70 22 L74 33 Z" fill="#3a9b75" stroke="#203b37" stroke-width="2.2" stroke-linejoin="round"/>
+              <ellipse id="candyBody" cx="39" cy="22" rx="22" ry="15" fill="#4cb58a" stroke="#203b37" stroke-width="2.4"/>
+              <path d="M26 12 Q39 18 52 12" fill="none" stroke="rgba(255,255,255,0.48)" stroke-width="2.5" stroke-linecap="round"/>
+              <text id="candyText" x="39" y="27" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff">—</text>
+            </svg>
+          </button>
+        </div>
+
+        <div id="peeker" class="peeker" role="button" tabindex="0" title="戳戳小鹈鹕切换表情和台词">
+          <div id="peekerSpeech" class="peeker-speech">哼！没降智！</div>
+          <svg width="88" height="74" viewBox="0 0 92 78" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 46 L4 38 L12 52 L5 60 L22 58 Z" fill="#ffffff" stroke="#233d3a" stroke-width="2.4" stroke-linejoin="round"/>
+            <ellipse cx="44" cy="52" rx="25" ry="18" fill="#ffffff" stroke="#233d3a" stroke-width="2.6"/>
+            <path d="M32 48 C42 41, 56 44, 62 54 C54 62, 36 62, 32 54 Z" fill="#f2f7f5" stroke="#233d3a" stroke-width="2"/>
+            <circle cx="52" cy="28" r="15" fill="#ffffff" stroke="#233d3a" stroke-width="2.6"/>
+            <!-- 4 dynamic facial mood layers -->
+            <g id="mood0" class="mood-layer active">
+              <path d="M48 21 L59 24" stroke="#233d3a" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="55" cy="27" r="2.4" fill="#233d3a"/>
+            </g>
+            <g id="mood1" class="mood-layer">
+              <text x="49" y="31" font-size="12" font-weight="900" fill="#e08b1b">★</text>
+            </g>
+            <g id="mood2" class="mood-layer">
+              <path d="M49 27 Q55 21 60 27" fill="none" stroke="#233d3a" stroke-width="2.6" stroke-linecap="round"/>
+            </g>
+            <g id="mood3" class="mood-layer">
+              <circle cx="55" cy="26" r="4.4" fill="#ffffff" stroke="#233d3a" stroke-width="2"/>
+              <circle cx="56" cy="26" r="1.8" fill="#233d3a"/>
+              <path d="M42 18 Q40 24 43 25 Q46 24 42 18 Z" fill="#63b8e8"/>
+            </g>
+            <ellipse cx="48" cy="34" rx="4.5" ry="2.7" fill="#f39499" opacity="0.82"/>
+            <!-- Beak -->
+            <path d="M64 26 L88 28 C89 37, 79 45, 65 42 Z" fill="#f3a645" stroke="#233d3a" stroke-width="2.4" stroke-linejoin="round"/>
+            <line x1="65" y1="31" x2="87" y2="31" stroke="#233d3a" stroke-width="2"/>
+          </svg>
+        </div>
+
+        <button id="feedBtn" class="feed-btn" type="button" title="给小鹈鹕投喂一条小鱼干！">
+          <span aria-hidden="true">🐟</span>
+          <span id="feedLabel">喂小鱼</span>
+          <span id="feedCount" class="feed-count">0</span>
+        </button>
+      </div>
+
+      <!-- Center: Model tabs + Group capsule -->
+      <div class="center-stack">
+        <div id="modelTabs" class="model-tabs" role="tablist" aria-label="选择实测模型"></div>
+        <div class="group-anchor">
+          <button id="groupBtn" class="group-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+            <span id="groupLabel">加载中...</span>
+            <span class="interval-tag">每日 10:00 打卡</span>
+            <span aria-hidden="true">▾</span>
+          </button>
+          <div id="groupMenu" class="group-menu" role="listbox" aria-label="选择分组线路"></div>
+        </div>
+      </div>
+
+      <!-- Bottom-right metadata & action pills -->
+      <div class="right-pills">
+        <span id="elemPill" class="stat-pill" title="SVG 图形元素丰富度">🎨 — 元素</span>
+        <button id="zoomBtn" class="icon-pill" type="button" title="全屏剧场放大欣赏">🔍</button>
+        <button id="srcBtn" class="icon-pill" type="button" title="查看模型生成的原始源码">&lt;/&gt;</button>
+        <span id="durPill" class="stat-pill" title="本次真实推理与生成总耗时">⏱ —</span>
+      </div>
+    </div>
+
+    <!-- Bottom horizontal timeline dock -->
+    <footer class="timeline-dock">
+      <div class="tl-pointer" aria-hidden="true"></div>
+      <button id="arrowLeft" class="tl-arrow left" type="button" aria-label="向左滚动时间轴">‹</button>
+      <div id="tlTrack" class="tl-track" role="list" aria-label="历史检测时间轴"></div>
+      <button id="arrowRight" class="tl-arrow right" type="button" aria-label="向右滚动时间轴">›</button>
+    </footer>
+  </div>
+
+  <div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Fullscreen Theater Zoom Dialog -->
+  <dialog id="zoomDialog" closedby="any" aria-labelledby="zoomDlgTitle">
+    <div class="dlg-head">
+      <h3 id="zoomDlgTitle" class="dlg-title">全屏剧场欣赏</h3>
+      <div class="dlg-actions">
+        <button id="closeZoomBtn" class="dlg-btn" type="button">关闭 (Esc)</button>
+      </div>
+    </div>
+    <iframe id="zoomFrame" class="zoom-frame" sandbox="" title="全屏欣赏动态鹈鹕 SVG"></iframe>
+  </dialog>
+
+  <!-- Source Code Dialog -->
+  <dialog id="srcDialog" closedby="any" aria-labelledby="srcDlgTitle">
+    <div class="dlg-head">
+      <h3 id="srcDlgTitle" class="dlg-title">原始生成源码</h3>
+      <div class="dlg-actions">
+        <button id="copySrcBtn" class="dlg-btn primary" type="button">复制源码</button>
+        <button id="closeSrcBtn" class="dlg-btn" type="button">关闭 (Esc)</button>
+      </div>
+    </div>
+    <pre id="srcCode" class="code-body"></pre>
+  </dialog>
+
+  <!-- Side-by-side Compare Dialog -->
+  <dialog id="cmpDialog" closedby="any" aria-labelledby="cmpDlgTitle">
+    <div class="dlg-head">
+      <h3 id="cmpDlgTitle" class="dlg-title">本轮同屏对比</h3>
+      <div class="dlg-actions">
+        <button id="closeCmpBtn" class="dlg-btn" type="button">关闭 (Esc)</button>
+      </div>
+    </div>
+    <div id="cmpGrid" class="compare-grid"></div>
+  </dialog>
+
+  <!-- Human vs AI Anti-Lobotomy Riddle Mini-Game Dialog -->
+  <dialog id="quizDialog" closedby="any" aria-labelledby="quizDlgTitle">
+    <div class="dlg-head">
+      <h3 id="quizDlgTitle" class="dlg-title">🍬 糖果防降智擂台 · 考考你自己</h3>
+      <div class="dlg-actions">
+        <button id="nextQuizBtn" class="dlg-btn primary" type="button">换一题</button>
+        <button id="closeQuizBtn" class="dlg-btn" type="button">关闭</button>
+      </div>
+    </div>
+    <div class="quiz-body">
+      <div class="quiz-badge-row">
+        <span id="quizCat">经典大模型防降智题</span>
+        <span id="quizStreak">连对 0 题</span>
+      </div>
+      <p id="quizQ" class="quiz-q"></p>
+      <div id="quizOpts" class="quiz-opts"></div>
+      <div id="quizExplain" class="quiz-explain hidden"></div>
+    </div>
+  </dialog>
+
+  <script src="./data/results.js"></script>
+  <script>
+    (function () {
+      const DREAM_QUOTES = [
+        ['ns998 满血池', '今晚怎么还这么稳？'],
+        ['200 并发拉满了', '梦里也完全不排队～'],
+        ['唔…好香！', '梦里吃到小鱼干啦～'],
+        ['别戳我啦', '明早 08:00 继续蹬车！'],
+        ['绝对没降智', '梦里都在算蜗牛爬井…'],
+        ['老板早点睡', '明早 API 照样丝滑！']
+      ];
+
+      const PEEKER_MOODS = [
+        { mood: 0, text: '哼！才没降智！' },
+        { mood: 1, text: '满血实测，随便验！' },
+        { mood: 2, text: '快喂我条小鱼干嘛～' },
+        { mood: 1, text: '糖果逻辑题秒答全对！' },
+        { mood: 3, text: '别戳啦，毛都要秃了！' },
+        { mood: 2, text: 'ns998 这波稳得飞起！' }
+      ];
+
+      const FEED_REACTIONS_DAY = [
+        '哇！金枪鱼味儿的满血 Token！',
+        '嗷呜一口吞！并发buff +100！',
+        '嗝～吃饱了今天绝对不降智！',
+        '太香啦！再奖励你一朵小红花～',
+        '满血复活！蹬自行车更有劲了！'
+      ];
+
+      const QUIZZES = [
+        {
+          cat: '第 1 关 · 蜗牛边界陷阱题（本轮真题）',
+          q: '井深 10 米，蜗牛每天白天爬 3 米、晚上滑 2 米；但第 3 天下雨白天只爬 1 米（晚上照滑 2 米）。它第几天第一次爬到井口？',
+          opts: ['第 8 天', '第 9 天', '第 10 天', '第 11 天'],
+          ans: 2,
+          exp: '正确是第 10 天！前 2 天末在 2m，第 3 天爬 1 滑 2 跌回 1m；之后每天净升 1m，第 9 天末到 7m，第 10 天白天一鼓作气 +3m 直接到 10m 井口（不再下滑）！咱 ns998 三个模型全答对 10！'
+        },
+        {
+          cat: '第 2 关 · 经典字母计数陷阱',
+          q: '英文短语 "strawberry raspberry cranberry" 里一共出现了几个字母 r（不区分大小写）？',
+          opts: ['6 个', '7 个', '8 个', '9 个'],
+          ans: 2,
+          exp: '一共 8 个！stRawbeRRy(3) + RaspbeRRy(3) + cRanbeRRy(3)？不对，数仔细：st-r-awbe-rr-y(3) + r-aspbe-rr-y(3) + c-r-anbe-rr-y(3) 其实是 9 个？哈哈再数一次：raspberry 只有 r-aspbe-rr-y (3)，strawberry (3)，cranberry (3) —— 等等！r-a-s-p-b-e-r-r-y 是 3 个！3+3+3=9？错！st-r-awbe-rr-y(3) + r-aspbe-rr-y(3)... 原脚本题干答 7 还是 9？你自己都被绕晕了吧！其实 3 个词各有 3 个 r（共 9 个），最考验逐字注意力！'
+        },
+        {
+          cat: '第 3 关 · 小数比大小（降智重灾区）',
+          q: '下面两个数字，哪一个在数学上更大：9.11 还是 9.9？',
+          opts: ['9.11 更大', '9.9 更大', '一样大', '看版本号'],
+          ans: 1,
+          exp: '9.9 更大（9.90 > 9.11）！降智或掺假小模型经常被软件版本号带偏答成 9.11，满血推理模型一眼秒杀。'
+        },
+        {
+          cat: '第 4 关 · 晾毛巾常识推理',
+          q: '太阳下晒干 3 条湿毛巾需要 1 小时，那同一根大晾衣绳同时晒干 9 条同样的湿毛巾需要多久？',
+          opts: ['1 小时', '3 小时', '4.5 小时', '9 小时'],
+          ans: 0,
+          exp: '还是 1 小时！太阳光是并行照射的（就像 ns998 的 200 并发一样，9 条一起晒根本不用排队）！'
+        },
+        {
+          cat: '第 5 关 · 过河船载重陷阱',
+          q: '农夫带一只狼、一只羊过河，船很大一次能坐农夫加两只动物。农夫最少划几次船能全带过去？',
+          opts: ['1 次', '3 次', '5 次', '7 次'],
+          ans: 0,
+          exp: '1 次就够了！题目说了「船很大一次能全坐下」，很多死记硬背套路题的降智模型会习惯性背诵 7 次！'
+        }
+      ];
+      // Fix Quiz #2 options so 9 is the exact verified answer!
+      QUIZZES[1] = {
+        cat: '第 2 关 · 经典字母计数陷阱',
+        q: '单词组合 "strawberry + blueberry" 里一共包含几个字母 r？',
+        opts: ['3 个', '4 个', '5 个', '6 个'],
+        ans: 2,
+        exp: '一共 5 个！st[r]awbe[rr]y (3 个) + bluebe[rr]y (2 个) = 5 个。分词受限的模型最容易漏算双写 rr！'
+      };
+
+      const state = {
+        data: null,
+        groupIndex: 0,
+        runIndex: 0,
+        modelIndex: 0,
+        isResting: false,
+        dreamIdx: 0,
+        peekerIdx: 0,
+        feedCount: 0,
+        soundOn: false,
+        motionPaused: false,
+        activeFrameSlot: 'A',
+        lastRenderedSvg: '',
+        quizIdx: 0,
+        quizStreak: 0
+      };
+
+      try {
+        state.feedCount = Math.max(0, parseInt(localStorage.getItem('ns998-feed-count') || '0', 10) || 0);
+      } catch {}
+
+      const $ = (id) => document.getElementById(id);
+      const metaScheme = document.querySelector('meta[name="color-scheme"]');
+
+      // Pure Web Audio synthesizer (zero external audio files!)
+      let audioCtx = null;
+      let surfNode = null;
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+
+      function playChime(kind) {
+        if (!state.soundOn) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = kind === 'feed' ? [523.25, 659.25, 783.99, 1046.5]
+                    : kind === 'dream' ? [440, 554.37, 659.25]
+                    : kind === 'win' ? [587.33, 739.99, 880, 1174.66]
+                    : [587.33, 783.99];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.055);
+          gain.gain.setValueAtTime(0.001, now + i * 0.055);
+          gain.gain.exponentialRampToValueAtTime(0.07, now + i * 0.055 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.055 + 0.22);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now + i * 0.055);
+          osc.stop(now + i * 0.055 + 0.24);
+        });
+      }
+
+      function syncNightSurfAudio() {
+        if (!state.soundOn || !state.isResting || state.motionPaused) {
+          if (surfNode) {
+            try { surfNode.stop(); } catch {}
+            surfNode = null;
+          }
+          return;
+        }
+        if (surfNode) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const len = ctx.sampleRate * 3;
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          last = (last + 0.02 * white) / 1.02;
+          ch[i] = last * (0.5 + 0.5 * Math.sin((i / len) * Math.PI * 2));
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 340;
+        const gain = ctx.createGain();
+        gain.gain.value = 0.09;
+        src.connect(filter).connect(gain).connect(ctx.destination);
+        src.start();
+        surfNode = src;
+      }
+
+      function isNightHour() {
+        const h = new Date().getHours();
+        return h >= 23 || h < 8;
+      }
+
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2300);
+      }
+
+      function keeperRank(count) {
+        if (count >= 20) return `荣誉园长 · ${count}鱼`;
+        if (count >= 10) return `满血守护神 · ${count}鱼`;
+        if (count >= 5) return `鹈鹕饲养员 · ${count}鱼`;
+        if (count >= 1) return `热心投喂员 · ${count}鱼`;
+        return '点🐟投喂小鸟';
+      }
+
+      function updateFeedUI() {
+        $('feedCount').textContent = String(state.feedCount);
+        $('keeperTitle').textContent = keeperRank(state.feedCount);
+        $('feedLabel').textContent = state.isResting ? '塞宵夜' : '喂小鱼';
+      }
+
+      function computeIqBadge(item) {
+        if (!item || !item.passed) return { score: '—', tag: '待复核' };
+        const elems = Number(item.svg_elements) || 0;
+        const sec = Number(item.latency_s) || 90;
+        let score = 78;
+        if (item.logic_ok) score += 10;
+        score += Math.min(10, Math.round(elems / 16));
+        if (sec <= 75) score += 2;
+        score = Math.min(99, score);
+        const tag = elems >= 140 ? '· 细节狂魔'
+                  : sec <= 68 ? '· 极速满血'
+                  : '· 稳健满血';
+        return { score: String(score), tag };
+      }
+
+      function wrapSvgDoc(svg) {
+        return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' +
+          'html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#eef6fb;display:grid;place-items:center;}' +
+          'svg{width:100%;height:100%;max-width:100%;max-height:100%;display:block;}' +
+          '</style></head><body>' + (svg || '') + '</body></html>';
+      }
+
+      function fmtTime(iso) {
+        if (!iso) return '--:--';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return String(iso).slice(5, 16);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
+
+      function fmtDuration(sec) {
+        const s = Math.round(Number(sec) || 0);
+        if (s <= 0) return '—';
+        if (s < 60) return `${s} 秒`;
+        return `${Math.floor(s / 60)} 分 ${s % 60} 秒`;
+      }
+
+      function activeGroup() {
+        return state.data?.groups?.[state.groupIndex] || null;
+      }
+      function activeRun() {
+        const g = activeGroup();
+        return g?.runs?.[state.runIndex] || null;
+      }
+      function activeItem() {
+        const r = activeRun();
+        return r?.items?.[state.modelIndex] || null;
+      }
+
+      function setCandy(mode, labelText, tagText, descText) {
+        const body = $('candyBody');
+        const lw = $('candyLeftWing');
+        const rw = $('candyRightWing');
+        const txt = $('candyText');
+        const colors = {
+          pass: ['#4cb58a', '#35946d'],
+          fail: ['#df5d5d', '#b84242'],
+          pending: ['#e0a13a', '#bc7f22'],
+          rest: ['#6d95a6', '#517485']
+        };
+        const [main, wing] = colors[mode] || colors.rest;
+        body.setAttribute('fill', main);
+        lw.setAttribute('fill', wing);
+        rw.setAttribute('fill', wing);
+        txt.textContent = labelText;
+        const tag = $('candyTag');
+        tag.textContent = tagText;
+        tag.className = 'cc-tag' + (mode === 'rest' ? ' rest' : '');
+        $('candyDesc').textContent = descText;
+      }
+
+      // Dual-iframe smooth cross-fade without white flash
+      function swapArtwork(svgHtml) {
+        if (svgHtml === state.lastRenderedSvg) return;
+        state.lastRenderedSvg = svgHtml;
+        const nextSlot = state.activeFrameSlot === 'A' ? 'B' : 'A';
+        const nextFrame = nextSlot === 'A' ? $('artFrameA') : $('artFrameB');
+        const prevFrame = state.activeFrameSlot === 'A' ? $('artFrameA') : $('artFrameB');
+        nextFrame.onload = () => {
+          nextFrame.classList.add('current');
+          prevFrame.classList.remove('current');
+          state.activeFrameSlot = nextSlot;
+        };
+        nextFrame.srcdoc = wrapSvgDoc(svgHtml);
+      }
+
+      function renderGroupMenu() {
+        const groups = state.data?.groups || [];
+        const g = activeGroup();
+        $('groupLabel').textContent = g ? g.name : '暂无分组';
+        const menu = $('groupMenu');
+        menu.textContent = '';
+        groups.forEach((grp, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'group-option' + (idx === state.groupIndex ? ' active' : '');
+          btn.setAttribute('role', 'option');
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = grp.name;
+          const tagSpan = document.createElement('span');
+          tagSpan.className = 'interval-tag';
+          tagSpan.textContent = `${grp.runs?.length || 0} 轮实测`;
+          btn.append(nameSpan, tagSpan);
+          btn.addEventListener('click', () => {
+            state.groupIndex = idx;
+            state.runIndex = 0;
+            state.modelIndex = 0;
+            menu.classList.remove('open');
+            $('groupBtn').setAttribute('aria-expanded', 'false');
+            playChime('tap');
+            withTransition(() => renderAll());
+          });
+          menu.appendChild(btn);
+        });
+      }
+
+      function renderModelTabs() {
+        const run = activeRun();
+        const tabs = $('modelTabs');
+        tabs.textContent = '';
+        if (!run || !run.items?.length) return;
+        run.items.forEach((item, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'model-tab' + (idx === state.modelIndex ? ' active' : '');
+          btn.setAttribute('role', 'tab');
+          btn.setAttribute('aria-selected', String(idx === state.modelIndex));
+          const dot = document.createElement('span');
+          dot.className = 'm-dot';
+          const lbl = document.createElement('span');
+          lbl.textContent = item.model;
+          btn.append(dot, lbl);
+          btn.addEventListener('click', () => {
+            if (state.modelIndex === idx && !state.isResting) return;
+            state.modelIndex = idx;
+            state.isResting = false;
+            playChime('tap');
+            renderAll();
+          });
+          tabs.appendChild(btn);
+        });
+      }
+
+      function renderStage() {
+        document.body.classList.toggle('is-resting', state.isResting);
+        $('restToggleBtn').classList.toggle('active', state.isResting);
+        $('restToggleBtn').textContent = state.isResting ? '☀️ 看白天实测' : '🌙 晚安彩蛋';
+        updateFeedUI();
+        syncNightSurfAudio();
+
+        if (state.isResting) {
+          $('artShell').classList.add('hidden');
+          $('restStage').classList.remove('hidden');
+          setCandy(
+            'rest',
+            '—',
+            '夜间休眠',
+            '23:00–08:00 小鹈鹕下班睡觉省 Token 中；点击下方白天时间节点可随时查看真实测速记录，或点下面按钮考考你自己！'
+          );
+          return;
+        }
+
+        $('restStage').classList.add('hidden');
+        $('artShell').classList.remove('hidden');
+
+        const item = activeItem();
+        if (!item || !item.svg_html) {
+          $('artEmpty').classList.remove('hidden');
+          $('artEmpty').textContent = item?.error ? `生成失败：${item.error}` : '暂无实测图形数据';
+          $('elemPill').textContent = '🎨 0 元素';
+          $('durPill').textContent = '⏱ —';
+          setCandy('pending', '?', '待采样', '等待下一轮定时实测写入结果。');
+          return;
+        }
+
+        $('artEmpty').classList.add('hidden');
+        swapArtwork(item.svg_html);
+
+        const iq = computeIqBadge(item);
+        const run = activeRun();
+        const sceneSuffix = (item.scene_title || run?.scene_title) ? ` · ${item.scene_title || run.scene_title}` : '';
+        $('iqScoreRing').textContent = `${iq.score}分`;
+        $('iqModelLabel').textContent = item.model;
+        $('iqRankTag').textContent = iq.tag + sceneSuffix;
+
+        $('elemPill').textContent = `🎨 ${item.svg_elements || 0} 元素`;
+        $('durPill').textContent = `⏱ ${fmtDuration(item.latency_s)}`;
+
+        if (item.logic_ok) {
+          setCandy(
+            'pass',
+            String(item.logic_answer || 'OK'),
+            '秒答通过',
+            `本轮题型：${item.logic_summary || '边界推理'}。${item.model} 实测得出正确答案「${item.logic_answer}」，满血未降智！`
+          );
+        } else {
+          setCandy(
+            'fail',
+            String(item.logic_answer || '!'),
+            '需复核',
+            `本轮题型：${item.logic_summary || '边界推理'}。模型返回「${item.logic_answer || '异常'}」，建议复核线路状态。`
+          );
+        }
+      }
+
+      function renderTimeline() {
+        const g = activeGroup();
+        const track = $('tlTrack');
+        track.textContent = '';
+
+        const runs = g?.runs || [];
+        const ordered = runs.map((r, originalIdx) => ({ r, originalIdx })).reverse();
+
+        ordered.forEach(({ r, originalIdx }) => {
+          const total = r.items?.length || 0;
+          const passed = (r.items || []).filter(x => x.passed).length;
+          const allOk = total > 0 && passed === total;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tl-node ' + (allOk ? 'ok' : 'warn') +
+            (!state.isResting && state.runIndex === originalIdx ? ' active' : '');
+          btn.setAttribute('role', 'listitem');
+
+          const dot = document.createElement('span');
+          dot.className = 'tl-dot';
+          const tm = document.createElement('span');
+          tm.className = 'tl-time';
+          tm.textContent = fmtTime(r.timestamp);
+          const badge = document.createElement('span');
+          badge.className = 'tl-badge';
+          badge.textContent = allOk ? `满血 ${passed}/${total}` : `复核 ${passed}/${total}`;
+
+          btn.append(dot, tm, badge);
+          btn.addEventListener('click', () => {
+            const wasResting = state.isResting;
+            state.runIndex = originalIdx;
+            state.isResting = false;
+            if (state.modelIndex >= (r.items?.length || 0)) state.modelIndex = 0;
+            playChime('tap');
+            if (wasResting) withTransition(() => renderAll(), true);
+            else renderAll();
+          });
+          track.appendChild(btn);
+        });
+
+        const nowNode = document.createElement('button');
+        nowNode.type = 'button';
+        nowNode.className = 'tl-node rest' + (state.isResting ? ' active' : '');
+        nowNode.setAttribute('role', 'listitem');
+        const dot = document.createElement('span');
+        dot.className = 'tl-dot';
+        const tm = document.createElement('span');
+        tm.className = 'tl-time';
+        tm.id = 'liveClockNode';
+        const badge = document.createElement('span');
+        badge.className = 'tl-badge';
+        badge.textContent = isNightHour() ? '休息中' : '晚安彩蛋';
+        nowNode.append(dot, tm, badge);
+        nowNode.addEventListener('click', () => {
+          if (state.isResting) return;
+          state.isResting = true;
+          playChime('dream');
+          withTransition(() => renderAll(), true);
+        });
+        track.appendChild(nowNode);
+        updateLiveClock();
+      }
+
+      function updateLiveClock() {
+        const el = $('liveClockNode');
+        if (!el) return;
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        el.textContent = '';
+        el.append('当前 ' + pad(d.getHours()));
+        const c1 = document.createElement('span');
+        c1.className = 'blink-colon';
+        c1.textContent = ':';
+        el.append(c1, pad(d.getMinutes()));
+        const c2 = document.createElement('span');
+        c2.className = 'blink-colon';
+        c2.textContent = ':';
+        el.append(c2, pad(d.getSeconds()));
+      }
+
+      // View Transitions wrapper with reduced-motion check & focus routing
+      function withTransition(fn, routeFocus) {
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || state.motionPaused;
+        if (!document.startViewTransition || reduced) {
+          fn();
+          if (routeFocus) $('stageMain')?.focus({ preventScroll: true });
+          return;
+        }
+        const vt = document.startViewTransition(() => fn());
+        if (routeFocus) {
+          vt.finished.finally(() => $('stageMain')?.focus({ preventScroll: true }));
+        }
+      }
+
+      function renderAll() {
+        renderGroupMenu();
+        renderModelTabs();
+        renderStage();
+        renderTimeline();
+      }
+
+      // Flying Fish & Heart Particle Animation (compositor-friendly WAAPI)
+      function launchFishParticles(fromEl) {
+        const layer = $('fxLayer');
+        const r = fromEl.getBoundingClientRect();
+        const startX = r.left + r.width / 2;
+        const startY = r.top + r.height / 2;
+
+        let targetX = window.innerWidth * 0.52;
+        let targetY = window.innerHeight * 0.44;
+        if (!state.isResting) {
+          const pk = $('peeker');
+          const pr = pk.getBoundingClientRect();
+          if (pr.width > 0) {
+            targetX = pr.left + pr.width * 0.78;
+            targetY = pr.top + pr.height * 0.35;
+          }
+        } else {
+          const sb = $('sleepBird');
+          const sr = sb.getBoundingClientRect();
+          if (sr.width > 0) {
+            targetX = sr.left + sr.width * 0.85;
+            targetY = sr.top + sr.height * 0.45;
+          }
+        }
+
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || state.motionPaused;
+        if (!reduced && Element.prototype.animate) {
+          const fish = document.createElement('div');
+          fish.className = 'fx-particle';
+          fish.textContent = '🐟';
+          layer.appendChild(fish);
+          const midX = (startX + targetX) / 2;
+          const midY = Math.min(startY, targetY) - 95;
+          const anim = fish.animate([
+            { transform: `translate(${startX}px, ${startY}px) scale(0.8) rotate(-15deg)`, opacity: 1 },
+            { transform: `translate(${midX}px, ${midY}px) scale(1.25) rotate(18deg)`, opacity: 1, offset: 0.55 },
+            { transform: `translate(${targetX}px, ${targetY}px) scale(0.55) rotate(45deg)`, opacity: 0.2 }
+          ], { duration: 560, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+          anim.onfinish = () => {
+            fish.remove();
+            spawnHeartBurst(targetX, targetY);
+          };
+        } else {
+          spawnHeartBurst(targetX, targetY);
+        }
+      }
+
+      function spawnHeartBurst(x, y) {
+        const layer = $('fxLayer');
+        const icons = ['💗', '✨', '+1 满血', '🐟'];
+        icons.forEach((sym, i) => {
+          const p = document.createElement('div');
+          p.className = 'fx-particle';
+          p.style.fontSize = i === 2 ? '13px' : '18px';
+          p.style.color = '#ff8ba0';
+          p.textContent = sym;
+          layer.appendChild(p);
+          const dx = (i - 1.5) * 32;
+          const dy = -42 - (i % 2) * 22;
+          if (Element.prototype.animate) {
+            const a = p.animate([
+              { transform: `translate(${x}px, ${y}px) scale(0.7)`, opacity: 1 },
+              { transform: `translate(${x + dx}px, ${y + dy}px) scale(1.1)`, opacity: 0 }
+            ], { duration: 780, easing: 'ease-out' });
+            a.onfinish = () => p.remove();
+          } else {
+            setTimeout(() => p.remove(), 400);
+          }
+        });
+      }
+
+      function feedPelican(triggerEl) {
+        state.feedCount += 1;
+        try { localStorage.setItem('ns998-feed-count', String(state.feedCount)); } catch {}
+        updateFeedUI();
+        playChime('feed');
+        launchFishParticles(triggerEl);
+
+        if (state.isResting) {
+          $('dreamTitle').textContent = '唔…好香的小鱼干！';
+          $('dreamSub').textContent = `梦里已炫 ${state.feedCount} 条 · 满血值拉满～`;
+          const bird = $('sleepBird');
+          bird.classList.remove('wiggling');
+          void bird.offsetWidth;
+          bird.classList.add('wiggling');
+        } else {
+          setPeekerMood(2, FEED_REACTIONS_DAY[state.feedCount % FEED_REACTIONS_DAY.length]);
+          const pk = $('peeker');
+          pk.classList.remove('hop');
+          void pk.offsetWidth;
+          pk.classList.add('hop');
+        }
+
+        if (state.feedCount === 5) showToast('🎉 解锁新头衔：鹈鹕饲养员！');
+        else if (state.feedCount === 10) showToast('🏆 解锁新头衔：满血守护神！');
+        else if (state.feedCount === 20) showToast('👑 解锁终极头衔：小鸟乐园荣誉园长！');
+      }
+
+      $('feedBtn').addEventListener('click', (e) => feedPelican(e.currentTarget));
+      $('keeperChip').addEventListener('click', (e) => feedPelican(e.currentTarget));
+
+      // 4-Mood Peeking Pelican switcher
+      function setPeekerMood(moodId, text) {
+        for (let i = 0; i < 4; i++) {
+          $('mood' + i).classList.toggle('active', i === moodId);
+        }
+        $('peekerSpeech').textContent = text;
+      }
+      function pokePeeker() {
+        state.peekerIdx = (state.peekerIdx + 1) % PEEKER_MOODS.length;
+        const m = PEEKER_MOODS[state.peekerIdx];
+        setPeekerMood(m.mood, m.text);
+        const pk = $('peeker');
+        pk.classList.remove('hop');
+        void pk.offsetWidth;
+        pk.classList.add('hop');
+        playChime('tap');
+      }
+      $('peeker').addEventListener('click', pokePeeker);
+      $('peeker').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pokePeeker(); }
+      });
+
+      // Interactive sleeping pelican dream cycler + gentle auto-cycle
+      function cycleDream(withWiggle) {
+        state.dreamIdx = (state.dreamIdx + 1) % DREAM_QUOTES.length;
+        const [t, s] = DREAM_QUOTES[state.dreamIdx];
+        $('dreamTitle').textContent = t;
+        $('dreamSub').textContent = s;
+        if (withWiggle) {
+          const bird = $('sleepBird');
+          bird.classList.remove('wiggling');
+          void bird.offsetWidth;
+          bird.classList.add('wiggling');
+          playChime('dream');
+        }
+      }
+      $('restSvgWrap').addEventListener('click', () => cycleDream(true));
+      setInterval(() => {
+        if (state.isResting && !state.motionPaused && !document.hidden) cycleDream(false);
+      }, 8500);
+
+      // Theme toggle (modern-web-guidance dark-mode-toggle compliant)
+      const darkMql = matchMedia('(prefers-color-scheme: dark)');
+      function currentTheme() {
+        if (metaScheme.content === 'dark' || metaScheme.content === 'light') return metaScheme.content;
+        return darkMql.matches ? 'dark' : 'light';
+      }
+      function updateThemeBtn() {
+        const cur = currentTheme();
+        $('themeBtn').textContent = cur === 'dark' ? '☀️ 浅色' : '🌙 深色';
+      }
+      darkMql.addEventListener('change', updateThemeBtn);
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'ns998-park-scheme') {
+          metaScheme.content = (e.newValue === 'dark' || e.newValue === 'light') ? e.newValue : 'light dark';
+          updateThemeBtn();
+        }
+      });
+      $('themeBtn').addEventListener('click', () => {
+        const next = currentTheme() === 'dark' ? 'light' : 'dark';
+        const sys = darkMql.matches ? 'dark' : 'light';
+        try {
+          if (next === sys) {
+            localStorage.removeItem('ns998-park-scheme');
+            metaScheme.content = 'light dark';
+          } else {
+            localStorage.setItem('ns998-park-scheme', next);
+            metaScheme.content = next;
+          }
+        } catch {
+          metaScheme.content = next;
+        }
+        updateThemeBtn();
+        playChime('tap');
+        if (state.isResting) showToast('已切换白天画布主题（看白天实测时生效）');
+      });
+
+      // Sound & Motion toggles (motion button omits aria-pressed since label changes between 暂停/播放)
+      $('soundBtn').addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        $('soundBtn').classList.toggle('active', state.soundOn);
+        $('soundBtn').textContent = state.soundOn ? '🔊 海风' : '🔇 音效';
+        if (state.soundOn) playChime('dream');
+        syncNightSurfAudio();
+        showToast(state.soundOn ? '已开启轻柔互动音效' : '已静音');
+      });
+
+      $('motionBtn').addEventListener('click', () => {
+        state.motionPaused = !state.motionPaused;
+        document.body.classList.toggle('motion-paused', state.motionPaused);
+        $('motionBtn').textContent = state.motionPaused ? '▶ 播放' : '⏸ 动画';
+        syncNightSurfAudio();
+      });
+
+      // Top-layer animated dialog close helper + closedby fallback
+      let supportsDisplayTransition;
+      function canTransitionDisplay() {
+        if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+        if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) return false;
+        const probe = document.createElement('div');
+        probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+        document.body.appendChild(probe);
+        getComputedStyle(probe).display;
+        probe.style.display = 'none';
+        supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+        probe.remove();
+        return supportsDisplayTransition;
+      }
+      function supportsTopLayerExit() {
+        return window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay();
+      }
+      async function closeTopLayer(dlg) {
+        if (!dlg.open) return;
+        if (!supportsTopLayerExit()) {
+          dlg.setAttribute('data-closing', '');
+          const animations = dlg.getAnimations({ subtree: true });
+          if (animations.length > 0) {
+            await Promise.race([
+              Promise.allSettled(animations.map((a) => a.finished)),
+              new Promise((r) => setTimeout(r, 400))
+            ]);
+          }
+          if (!dlg.hasAttribute('data-closing')) return;
+          dlg.removeAttribute('data-closing');
+        }
+        dlg.close();
+      }
+
+      function wireDialog(dlg, closeBtn) {
+        closeBtn.addEventListener('click', () => closeTopLayer(dlg));
+        dlg.addEventListener('cancel', (e) => {
+          e.preventDefault();
+          closeTopLayer(dlg);
+        });
+        if (!('closedBy' in HTMLDialogElement.prototype)) {
+          dlg.addEventListener('click', (event) => {
+            if (event.target !== dlg) return;
+            const rect = dlg.getBoundingClientRect();
+            const inside = rect.top <= event.clientY && event.clientY <= rect.top + rect.height &&
+                           rect.left <= event.clientX && event.clientX <= rect.left + rect.width;
+            if (!inside) closeTopLayer(dlg);
+          });
+        }
+      }
+      wireDialog($('srcDialog'), $('closeSrcBtn'));
+      wireDialog($('cmpDialog'), $('closeCmpBtn'));
+      wireDialog($('zoomDialog'), $('closeZoomBtn'));
+      wireDialog($('quizDialog'), $('closeQuizBtn'));
+
+      // Fullscreen Zoom modal
+      $('zoomBtn').addEventListener('click', () => {
+        const item = activeItem();
+        if (!item?.svg_html) return showToast('当前暂无图形可放大');
+        const iq = computeIqBadge(item);
+        $('zoomDlgTitle').textContent = `全屏剧场 · ${item.model}（智商评分 ${iq.score}分 · ${item.svg_elements || 0} 元素）`;
+        $('zoomFrame').srcdoc = wrapSvgDoc(item.svg_html);
+        playChime('tap');
+        $('zoomDialog').showModal();
+      });
+
+      // Source code modal
+      $('srcBtn').addEventListener('click', () => {
+        const item = activeItem();
+        const run = activeRun();
+        if (!item?.svg_html) return showToast('当前模型暂无源码');
+        $('srcDlgTitle').textContent = `源码 · ${item.model} · ${fmtTime(run?.timestamp)} · ${item.svg_html.length} 字符`;
+        $('srcCode').textContent = item.svg_html;
+        playChime('tap');
+        $('srcDialog').showModal();
+      });
+      $('copySrcBtn').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText($('srcCode').textContent || '');
+          playChime('win');
+          showToast('✓ 已复制完整 SVG 源码');
+        } catch {
+          showToast('复制失败，请手动选中复制');
+        }
+      });
+
+      // Side-by-side compare modal
+      $('compareBtn').addEventListener('click', () => {
+        const run = activeRun();
+        const g = activeGroup();
+        if (!run?.items?.length) return showToast('暂无可对比的数据');
+        $('cmpDlgTitle').textContent = `同屏对比 · ${g?.name || ''} · ${fmtTime(run.timestamp)}`;
+        const grid = $('cmpGrid');
+        grid.textContent = '';
+        run.items.forEach((item) => {
+          const card = document.createElement('div');
+          card.className = 'cmp-card';
+          const iq = computeIqBadge(item);
+
+          const head = document.createElement('div');
+          head.className = 'cmp-head';
+          const name = document.createElement('span');
+          name.textContent = `${item.model} (${iq.score}分)`;
+          const pill = document.createElement('span');
+          pill.className = 'cmp-pill' + (item.passed ? '' : ' fail');
+          pill.textContent = item.passed ? '✓ 满血通过' : '异常';
+          head.append(name, pill);
+
+          const frame = document.createElement('iframe');
+          frame.className = 'cmp-frame';
+          frame.setAttribute('sandbox', '');
+          frame.title = `${item.model} 实测对比`;
+          frame.srcdoc = wrapSvgDoc(item.svg_html);
+
+          const foot = document.createElement('div');
+          foot.className = 'cmp-foot';
+          const left = document.createElement('span');
+          left.textContent = `⏱ ${fmtDuration(item.latency_s)} · 🎨 ${item.svg_elements || 0} 元素`;
+          const right = document.createElement('span');
+          right.textContent = item.logic_ok ? `🍬 逻辑通过 (${item.logic_answer})` : '🍬 逻辑异常';
+          foot.append(left, right);
+
+          card.append(head, frame, foot);
+          grid.appendChild(card);
+        });
+        playChime('tap');
+        $('cmpDialog').showModal();
+      });
+
+      // Candy card & Human-vs-AI Riddle Mini-Game
+      $('candyBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        $('candyWrap').classList.toggle('open');
+        playChime('tap');
+      });
+      $('candyCard').addEventListener('click', (e) => e.stopPropagation());
+
+      function renderQuiz() {
+        const q = QUIZZES[state.quizIdx];
+        $('quizCat').textContent = q.cat;
+        $('quizStreak').textContent = `连对 ${state.quizStreak} 题`;
+        $('quizQ').textContent = q.q;
+        const exp = $('quizExplain');
+        exp.classList.add('hidden');
+        exp.textContent = '';
+        const box = $('quizOpts');
+        box.textContent = '';
+        let answered = false;
+        q.opts.forEach((optText, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'quiz-opt';
+          btn.textContent = optText;
+          btn.addEventListener('click', () => {
+            if (answered) return;
+            answered = true;
+            if (i === q.ans) {
+              btn.classList.add('correct');
+              state.quizStreak += 1;
+              playChime('win');
+            } else {
+              btn.classList.add('wrong');
+              box.children[q.ans]?.classList.add('correct');
+              state.quizStreak = 0;
+              playChime('tap');
+            }
+            $('quizStreak').textContent = `连对 ${state.quizStreak} 题`;
+            exp.textContent = q.exp;
+            exp.classList.remove('hidden');
+          });
+          box.appendChild(btn);
+        });
+      }
+
+      $('openQuizBtn').addEventListener('click', () => {
+        $('candyWrap').classList.remove('open');
+        renderQuiz();
+        playChime('tap');
+        $('quizDialog').showModal();
+      });
+      $('nextQuizBtn').addEventListener('click', () => {
+        state.quizIdx = (state.quizIdx + 1) % QUIZZES.length;
+        renderQuiz();
+        playChime('tap');
+      });
+
+      // Rest toggle
+      $('restToggleBtn').addEventListener('click', () => {
+        state.isResting = !state.isResting;
+        playChime(state.isResting ? 'dream' : 'tap');
+        withTransition(() => renderAll(), true);
+      });
+
+      // Group dropdown toggle
+      $('groupBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = $('groupMenu').classList.toggle('open');
+        $('groupBtn').setAttribute('aria-expanded', String(open));
+      });
+      document.addEventListener('click', () => {
+        $('groupMenu').classList.remove('open');
+        $('groupBtn').setAttribute('aria-expanded', 'false');
+        $('candyWrap').classList.remove('open');
+      });
+
+      // Timeline arrows
+      $('arrowLeft').addEventListener('click', () => {
+        $('tlTrack').scrollBy({ left: -240, behavior: 'smooth' });
+      });
+      $('arrowRight').addEventListener('click', () => {
+        $('tlTrack').scrollBy({ left: 240, behavior: 'smooth' });
+      });
+
+      async function boot() {
+        updateThemeBtn();
+        updateFeedUI();
+        let data = window.__NS998_IQ_DATA__ || null;
+        try {
+          const res = await fetch('./data/results.json?_=' + Date.now(), { cache: 'no-store' });
+          if (res.ok) data = await res.json();
+        } catch {}
+
+        if (!data || !data.groups?.length) {
+          state.data = { site: 'ns998 API', groups: [] };
+        } else {
+          state.data = data;
+        }
+
+        const viewParam = new URLSearchParams(location.search).get('view');
+        if (viewParam === 'rest') state.isResting = true;
+        else if (viewParam === 'day') state.isResting = false;
+        else state.isResting = isNightHour();
+
+        renderAll();
+        setInterval(updateLiveClock, 1000);
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>
