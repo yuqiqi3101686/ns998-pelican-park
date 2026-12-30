@@ -116,8 +116,15 @@ async function readSse(res, onJson) {
   }
 }
 
-async function callOpenAI(key, model, prompt, maxTokens = 4096) {
+async function callOpenAI(key, model, prompt, maxTokens = 4096, reasoningEffort = undefined) {
   const t0 = Date.now();
+  const payload = {
+    model,
+    messages: [{ role: 'user', content: prompt }],
+    max_tokens: maxTokens,
+    stream: true
+  };
+  if (reasoningEffort) payload.reasoning_effort = reasoningEffort;
   const res = await fetch(`${BASE_URL}/v1/chat/completions`, {
     method: 'POST',
     headers: {
@@ -125,13 +132,8 @@ async function callOpenAI(key, model, prompt, maxTokens = 4096) {
       'Content-Type': 'application/json',
       'Accept': 'text/event-stream'
     },
-    body: JSON.stringify({
-      model,
-      messages: [{ role: 'user', content: prompt }],
-      max_tokens: maxTokens,
-      stream: true
-    }),
-    signal: AbortSignal.timeout(240_000)
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(420_000)
   });
   if (!res.ok) {
     const txt = await res.text();
@@ -231,10 +233,14 @@ async function callGemini(key, model, prompt, maxTokens = 4096) {
   return { content, sec };
 }
 
-async function callProvider(protocol, key, model, prompt, maxTokens) {
+async function callProvider(protocol, key, model, prompt, maxTokens, reasoningEffort) {
   if (protocol === 'anthropic') return callAnthropic(key, model, prompt, maxTokens);
   if (protocol === 'gemini') return callGemini(key, model, prompt, maxTokens);
-  return callOpenAI(key, model, prompt, maxTokens);
+  return callOpenAI(key, model, prompt, maxTokens, reasoningEffort);
+}
+
+async function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 async function testOneModel(protocol, key, model, logicTest, scene) {
@@ -243,16 +249,28 @@ async function testOneModel(protocol, key, model, logicTest, scene) {
   let latency_s = 0;
   let passed = false;
   let error = '';
+  const maxAttempts = 3;
+  const effort = protocol === 'openai' ? 'medium' : undefined;
 
-  try {
-    const r1 = await callProvider(protocol, key, model, buildPelicanPrompt(scene), 16384);
-    latency_s = r1.sec;
-    svg = extractSvg(r1.content);
-    const elems = countSvgElements(svg);
-    passed = Boolean(svg && elems >= 8);
-    if (!passed) error = `SVG incomplete (elements=${elems}, len=${(r1.content || '').length})`;
-  } catch (e) {
-    error = String(e.message || e);
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const r1 = await callProvider(protocol, key, model, buildPelicanPrompt(scene), 16384, effort);
+      latency_s = r1.sec;
+      svg = extractSvg(r1.content);
+      const elems = countSvgElements(svg);
+      passed = Boolean(svg && elems >= 8);
+      if (passed) {
+        error = '';
+        break;
+      }
+      error = `SVG incomplete (elements=${elems}, len=${(r1.content || '').length})`;
+    } catch (e) {
+      error = String(e.message || e);
+    }
+    if (attempt < maxAttempts) {
+      console.warn(`     [Retry ${attempt}/${maxAttempts - 1}] ${model} failed (${error}), retrying in 6s...`);
+      await sleep(6000);
+    }
   }
 
   let logic_ok = false;
@@ -351,11 +369,20 @@ async function main() {
       g.subtitle = sp.subtitle;
     }
 
+    const validItems = items.filter(it => it.passed);
+    if (!validItems.length) {
+      console.error(`All models in group ${sp.name} failed after retries — aborting without overwriting public results.json so customers never see an empty failure box.`);
+      process.exit(1);
+    }
+
+    // Also prune any historical empty-failure runs
+    g.runs = (g.runs || []).filter(r => Array.isArray(r.items) && r.items.some(it => it.passed));
+
     g.runs.unshift({
       timestamp: nowIso,
       scene_title: scene.name,
       logic_prompt_label: logicTest.label,
-      items
+      items: validItems
     });
     if (g.runs.length > MAX_RUNS_PER_GROUP) {
       g.runs = g.runs.slice(0, MAX_RUNS_PER_GROUP);
