@@ -1,12 +1,32 @@
 {
-  "updated_at": "2026-12-28T16:43:24.886Z",
+  "updated_at": "2026-12-30T08:51:07.146Z",
   "site": "ns998 API",
   "groups": [
     {
       "id": "gpt-pool",
       "name": "ns988-pro满血号池-0.4倍",
-      "subtitle": "GPT 主力线路 · 0.4倍 · 200并发",
+      "subtitle": "GPT 主力线路 · 每日 10:00 满血打卡",
       "runs": [
+        {
+          "timestamp": "2026-12-30T08:51:07.146Z",
+          "scene_title": "风车花海海岸",
+          "logic_prompt_label": "精准计数与约束推理",
+          "items": [
+            {
+              "model": "gpt-6.3-astra",
+              "title": "鹈鹕骑车 · 风车花海海岸",
+              "scene_title": "风车花海海岸",
+              "passed": false,
+              "latency_s": 0,
+              "svg_elements": 0,
+              "logic_ok": true,
+              "logic_answer": "9",
+              "logic_summary": "统计 3 个英文单词中字母 r 的准确个数",
+              "error": "The operation was aborted due to timeout",
+              "svg_html": ""
+            }
+          ]
+        },
         {
           "timestamp": "2026-12-28T16:36:57.266Z",
           "logic_prompt_label": "蜗牛爬井边界推理",
