@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-season="newyear2027">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,8 +9,12 @@
       document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem("ns998-lottery-scheme") ?? "dark";
     } catch {}
   </script>
-  <title>幸运抽奖 &amp; 小鱼研习社 - ns998</title>
+  <title>2027 跨年元旦 · 幸运抽奖 - ns998</title>
   <style>
+    /* =====================================================================
+       Switch between New Year festive theme and daily theme in 1 place:
+       Remove `data-season="newyear2027"` on <html> to revert to daily theme!
+       ===================================================================== */
     :root {
       --bg-l: #f4f7fb;
       --bg-d: #0a0f18;
@@ -29,6 +33,7 @@
       --gold-l: #c77700;
       --gold-d: #ffc14f;
 
+      /* Daily theme default tokens */
       --bg: var(--bg-l);
       --card: var(--card-l);
       --tile: var(--tile-l);
@@ -37,6 +42,13 @@
       --border: var(--border-l);
       --green: var(--green-l);
       --gold: var(--gold-l);
+      --accent-glow: rgba(51, 224, 176, 0.12);
+      --cta-main: linear-gradient(135deg, #14c496, #35e2b3);
+      --cta-main-ink: #03221a;
+      --cta-main-shadow: rgba(20, 196, 150, 0.26);
+      --cta-vip: linear-gradient(135deg, #ffc44d, #ff8f36);
+      --cta-vip-ink: #260f00;
+      --cta-vip-shadow: rgba(255, 148, 56, 0.28);
 
       @media (prefers-color-scheme: dark) {
         --bg: var(--bg-d);
@@ -87,33 +99,66 @@
       }
     }
 
+    /* 2027 New Year's Eve / 元旦跨年 Limited Theme (Midnight Crimson + Champagne Gold) */
+    :root[data-season="newyear2027"] {
+      --bg-l: #fdf6f5;
+      --bg-d: #14070b;
+      --card-l: #ffffff;
+      --card-d: #210c13;
+      --tile-l: #fbebe8;
+      --tile-d: #2d121b;
+      --text-l: #2a0e14;
+      --text-d: #fff4ec;
+      --muted-l: #855a61;
+      --muted-d: #c99ca3;
+      --border-l: rgba(196, 40, 58, 0.14);
+      --border-d: rgba(255, 206, 118, 0.18);
+      --green-l: #c82333;
+      --green-d: #ff6b6b;
+      --gold-l: #b86c00;
+      --gold-d: #ffd166;
+      --accent-glow: rgba(235, 58, 76, 0.22);
+      --cta-main: linear-gradient(135deg, #e63946, #ff6b57);
+      --cta-main-ink: #ffffff;
+      --cta-main-shadow: rgba(230, 57, 70, 0.34);
+      --cta-vip: linear-gradient(135deg, #ffd166, #ff9933);
+      --cta-vip-ink: #2b0e00;
+      --cta-vip-shadow: rgba(255, 175, 64, 0.34);
+    }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
       background:
-        radial-gradient(ellipse 70% 42% at 50% -10%, rgba(51, 224, 176, 0.12), transparent 65%),
+        radial-gradient(ellipse 72% 44% at 50% -10%, var(--accent-glow), transparent 68%),
+        radial-gradient(ellipse 46% 32% at 88% 8%, rgba(255, 209, 102, 0.12), transparent 65%),
         var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 24px 22px 44px;
+      padding: 22px 22px 42px;
+      position: relative;
+      overflow-x: hidden;
     }
 
-    #confetti {
+    #confetti, #fireworks {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
       pointer-events: none;
-      z-index: 999;
     }
+    #fireworks { z-index: 0; opacity: 0.55; }
+    #confetti { z-index: 999; }
 
     .wrap {
+      position: relative;
+      z-index: 1;
       max-width: 960px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
     }
 
     /* Header */
@@ -124,11 +169,30 @@
       flex-wrap: wrap;
       gap: 12px;
     }
+    .top-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
     .top h1 {
       margin: 0;
-      font-size: 25px;
+      font-size: 24px;
       font-weight: 900;
       letter-spacing: -0.02em;
+    }
+    .ny-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(230, 57, 70, 0.22), rgba(255, 209, 102, 0.18));
+      border: 1px solid rgba(255, 209, 102, 0.42);
+      color: var(--gold);
+      font-size: 12.5px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
     }
     .top-right {
       display: flex;
@@ -146,7 +210,7 @@
       color: var(--muted);
     }
     .chip strong {
-      color: var(--green);
+      color: var(--gold);
       margin-left: 4px;
     }
     .icon-btn {
@@ -161,27 +225,27 @@
       font-weight: 800;
       cursor: pointer;
     }
-    .icon-btn:hover { border-color: var(--green); }
+    .icon-btn:hover { border-color: var(--gold); }
 
-    /* Block 1: Daily 20:00 + Friday 20:00 Countdown Cards */
+    /* Block 1: Daily 20:00 + New Year / Friday Pool */
     .pools {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 16px;
     }
     .pool {
-      background: var(--card);
+      background: linear-gradient(160deg, var(--card), rgba(230, 57, 70, 0.08));
       border: 1px solid var(--border);
       border-radius: 22px;
-      padding: 24px 24px 22px;
+      padding: 22px 24px 20px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
-      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.16);
+      gap: 16px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.22);
     }
     .pool.vip {
-      background: linear-gradient(155deg, var(--card), rgba(255, 193, 79, 0.08));
-      border-color: rgba(255, 193, 79, 0.34);
+      background: linear-gradient(155deg, var(--card), rgba(255, 209, 102, 0.12));
+      border-color: rgba(255, 209, 102, 0.42);
     }
 
     .pool-top {
@@ -200,11 +264,11 @@
       font-weight: 900;
       padding: 4px 11px;
       border-radius: 999px;
-      background: rgba(51, 224, 176, 0.14);
+      background: rgba(230, 57, 70, 0.18);
       color: var(--green);
     }
     .pool.vip .pool-tag {
-      background: rgba(255, 193, 79, 0.16);
+      background: rgba(255, 209, 102, 0.18);
       color: var(--gold);
     }
 
@@ -257,27 +321,27 @@
       border-radius: 14px;
       padding: 13px;
       font: inherit;
-      font-size: 15.5px;
+      font-size: 15px;
       font-weight: 900;
       cursor: pointer;
-      background: linear-gradient(135deg, #14c496, #35e2b3);
-      color: #03221a;
-      box-shadow: 0 10px 22px rgba(20, 196, 150, 0.26);
+      background: var(--cta-main);
+      color: var(--cta-main-ink);
+      box-shadow: 0 10px 22px var(--cta-main-shadow);
       transition: transform 0.14s ease;
     }
     .pool-cta:hover { transform: translateY(-1px); }
     .pool.vip .pool-cta {
-      background: linear-gradient(135deg, #ffc44d, #ff8f36);
-      color: #260f00;
-      box-shadow: 0 10px 22px rgba(255, 148, 56, 0.28);
+      background: var(--cta-vip);
+      color: var(--cta-vip-ink);
+      box-shadow: 0 10px 22px var(--cta-vip-shadow);
     }
 
     /* Block 2: Referral Rebate Strip */
     .invite-bar {
-      background: linear-gradient(135deg, var(--card), rgba(51, 224, 176, 0.09));
-      border: 1px solid rgba(51, 224, 176, 0.30);
+      background: linear-gradient(135deg, var(--card), rgba(255, 209, 102, 0.10));
+      border: 1px solid rgba(255, 209, 102, 0.34);
       border-radius: 20px;
-      padding: 18px 24px;
+      padding: 16px 22px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -293,7 +357,7 @@
       width: 44px;
       height: 44px;
       border-radius: 14px;
-      background: rgba(51, 224, 176, 0.16);
+      background: rgba(255, 209, 102, 0.16);
       display: grid;
       place-items: center;
       font-size: 22px;
@@ -301,10 +365,10 @@
     }
     .invite-title {
       margin: 0;
-      font-size: 17.5px;
+      font-size: 17px;
       font-weight: 900;
     }
-    .invite-title strong { color: var(--green); }
+    .invite-title strong { color: var(--gold); }
     .invite-sub {
       margin: 4px 0 0;
       font-size: 13px;
@@ -316,23 +380,23 @@
       text-decoration: none;
       border: 0;
       border-radius: 12px;
-      padding: 11px 20px;
+      padding: 10px 20px;
       font: inherit;
       font-size: 14px;
       font-weight: 900;
       cursor: pointer;
-      background: linear-gradient(135deg, #14c496, #35e2b3);
-      color: #03221a;
+      background: var(--cta-vip);
+      color: var(--cta-vip-ink);
       white-space: nowrap;
     }
 
-    /* Block 3: Minimalist 9-Grid Blind Box */
+    /* Block 3: Festive 9-Grid Blind Box (Modest Lucky Numbers) */
     .wheel-card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 24px;
-      padding: 24px 26px 26px;
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.16);
+      padding: 22px 24px 24px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.22);
     }
     .wheel-top {
       display: flex;
@@ -340,11 +404,11 @@
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
     .wheel-top h2 {
       margin: 0;
-      font-size: 19px;
+      font-size: 18.5px;
       font-weight: 900;
     }
     .wheel-top span {
@@ -362,26 +426,26 @@
       background: var(--tile);
       border: 1.5px solid var(--border);
       border-radius: 16px;
-      padding: 20px 10px;
+      padding: 18px 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      min-height: 102px;
+      gap: 6px;
+      min-height: 98px;
       transition: transform 0.1s ease, border-color 0.1s ease, box-shadow 0.1s ease;
     }
     .slot.jackpot {
-      background: linear-gradient(150deg, rgba(255, 193, 79, 0.18), rgba(255, 120, 90, 0.12));
-      border-color: rgba(255, 193, 79, 0.42);
+      background: linear-gradient(150deg, rgba(255, 209, 102, 0.20), rgba(230, 57, 70, 0.18));
+      border-color: rgba(255, 209, 102, 0.48);
     }
     .slot.lit {
       border-color: var(--gold);
-      background: rgba(255, 193, 79, 0.28);
-      box-shadow: 0 0 22px rgba(255, 193, 79, 0.55);
+      background: rgba(255, 209, 102, 0.30);
+      box-shadow: 0 0 24px rgba(255, 209, 102, 0.60);
       transform: scale(1.03);
     }
-    .slot-ico { font-size: 26px; line-height: 1; }
+    .slot-ico { font-size: 25px; line-height: 1; }
     .slot-val {
       font-size: 19px;
       font-weight: 900;
@@ -393,8 +457,8 @@
       appearance: none;
       border: 0;
       border-radius: 16px;
-      background: linear-gradient(145deg, #ffc857, #ff8533);
-      color: #240d00;
+      background: linear-gradient(145deg, #ffd166, #ff5e57);
+      color: #260604;
       font: inherit;
       cursor: pointer;
       display: flex;
@@ -402,15 +466,15 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
-      box-shadow: 0 12px 26px rgba(255, 140, 52, 0.40);
+      box-shadow: 0 12px 26px rgba(230, 57, 70, 0.42);
       transition: transform 0.14s ease;
     }
     .spin-go:hover:not(:disabled) { transform: scale(1.03); }
     .spin-go:disabled { opacity: 0.6; cursor: not-allowed; }
     .spin-go strong { font-size: 19px; font-weight: 900; }
-    .spin-go span { font-size: 12px; font-weight: 800; opacity: 0.85; }
+    .spin-go span { font-size: 12px; font-weight: 800; opacity: 0.88; }
 
-    /* Block 4: Contact & Official Welfare Group Cards (Replaces fake ticker!) */
+    /* Block 4: Owner Contact & Official Customer Group */
     .contact-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -420,7 +484,7 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 20px 22px;
+      padding: 18px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -433,19 +497,19 @@
       min-width: 0;
     }
     .cc-ico {
-      width: 48px;
-      height: 48px;
+      width: 46px;
+      height: 46px;
       border-radius: 14px;
       background: var(--tile);
       border: 1px solid var(--border);
       display: grid;
       place-items: center;
-      font-size: 24px;
+      font-size: 23px;
       flex: none;
     }
     .cc-title {
       margin: 0;
-      font-size: 16px;
+      font-size: 15.5px;
       font-weight: 900;
     }
     .cc-sub {
@@ -467,16 +531,16 @@
       cursor: pointer;
       white-space: nowrap;
     }
-    .cc-btn:hover { border-color: var(--green); color: var(--green); }
+    .cc-btn:hover { border-color: var(--gold); color: var(--gold); }
     .cc-btn.primary {
       border: 0;
-      background: linear-gradient(135deg, #14c496, #35e2b3);
-      color: #03221a;
+      background: var(--cta-main);
+      color: var(--cta-main-ink);
     }
 
-    /* QR & Info Modal (`light-dismiss-a-dialog`) */
+    /* QR Modal (`light-dismiss-a-dialog`) */
     dialog#dlg {
-      border: 1px solid rgba(51, 224, 176, 0.38);
+      border: 1px solid rgba(255, 209, 102, 0.45);
       border-radius: 22px;
       background: var(--card);
       color: var(--text);
@@ -484,15 +548,15 @@
       max-width: 370px;
       width: calc(100% - 32px);
       text-align: center;
-      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.58);
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.62);
     }
     dialog#dlg::backdrop {
-      background-color: rgba(4, 9, 16, 0.7);
+      background-color: rgba(14, 4, 8, 0.74);
       backdrop-filter: blur(4px);
     }
     .dlg-title {
       margin: 0 0 8px;
-      font-size: 20px;
+      font-size: 19.5px;
       font-weight: 900;
       color: var(--gold);
     }
@@ -511,7 +575,7 @@
       padding: 12px;
       display: grid;
       place-items: center;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.30);
     }
     .qr-frame img {
       width: 100%;
@@ -528,102 +592,106 @@
       padding: 10px 14px;
       border-radius: 12px;
       background: var(--tile);
-      border: 1px dashed var(--green);
-      font-size: 13.5px;
+      border: 1px dashed var(--gold);
+      font-size: 13px;
       font-weight: 800;
-      color: var(--green);
+      color: var(--gold);
       margin-bottom: 16px;
     }
 
     @media (max-width: 740px) {
       .pools, .contact-grid { grid-template-columns: 1fr; }
       .grid-9 { gap: 9px; }
-      .slot { min-height: 86px; padding: 14px 6px; }
+      .slot { min-height: 84px; padding: 14px 6px; }
       .slot-val { font-size: 16px; }
       .big-num { font-size: 34px; }
     }
   </style>
 </head>
 <body>
+  <canvas id="fireworks" aria-hidden="true"></canvas>
   <canvas id="confetti" aria-hidden="true"></canvas>
 
   <main class="wrap">
-    <!-- Minimal Header -->
+    <!-- Festive New Year Header -->
     <header class="top">
-      <h1>🎰 幸运抽奖 · 福利中心</h1>
+      <div class="top-title-group">
+        <h1>🏮 2027 跨年元旦 · 幸运抽奖</h1>
+        <span class="ny-pill" id="nyCountdown">🎆 距 2027 跨年 --:--:--</span>
+      </div>
       <div class="top-right">
-        <span class="chip">新进群领<strong>$2.00 见面礼</strong></span>
+        <span class="chip">进群领元旦好礼<strong>$1.00</strong></span>
         <button type="button" class="icon-btn" id="themeBtn">🌓</button>
       </div>
     </header>
 
-    <!-- Block 1: Daily 20:00 + Friday 20:00 Live Countdown Cards -->
-    <section class="pools" aria-label="定时开奖活动">
+    <!-- Block 1: Daily 20:00 + New Year / Friday Lucky Pool -->
+    <section class="pools" aria-label="定时福利活动">
       <article class="pool">
         <div class="pool-top">
-          <span class="pool-title">每日撒码池 · 群内 5×$1 拼手速</span>
+          <span class="pool-title">每晚撒码 · 群内 3×$1 拼手速</span>
           <span class="pool-tag">每晚 20:00 必发</span>
         </div>
         <div class="pool-amount">
-          <div><span class="big-num">$5.00</span><span class="big-unit">站内余额</span></div>
+          <div><span class="big-num">$3.00</span><span class="big-unit">站内余额</span></div>
         </div>
         <div class="countdown-box">
-          <span>距今晚撒码</span>
+          <span>距今晚 20:00 撒码</span>
           <span class="countdown-time" id="cdDaily">--:--:--</span>
         </div>
-        <button type="button" class="pool-cta" id="btnDaily">进小鱼研习社抢今晚兑换码</button>
+        <button type="button" class="pool-cta" id="btnDaily">进小鱼研习社抢跨年兑换码</button>
       </article>
 
       <article class="pool vip">
         <div class="pool-top">
-          <span class="pool-title">周五锦鲤池 · 近 7 天满 ¥100</span>
+          <span class="pool-title">元旦 / 周五锦鲤 · 近 7 天满 ¥100</span>
           <span class="pool-tag">每周五 20:00 必开</span>
         </div>
         <div class="pool-amount">
-          <div><span class="big-num">$28.88</span><span class="big-unit">站内余额</span></div>
+          <div><span class="big-num">$12.88</span><span class="big-unit">新年好彩头</span></div>
         </div>
         <div class="countdown-box">
           <span>距周五开奖</span>
           <span class="countdown-time" id="cdFriday">--天 --:--:--</span>
         </div>
-        <button type="button" class="pool-cta" id="btnFriday">进小鱼研习社参与周五锦鲤</button>
+        <button type="button" class="pool-cta" id="btnFriday">进小鱼研习社抽新年锦鲤</button>
       </article>
     </section>
 
     <!-- Block 2: 3% Referral Rebate Strip -->
     <section class="invite-bar" aria-label="邀请返利">
       <div class="invite-left">
-        <div class="ico-badge" aria-hidden="true">🤝</div>
+        <div class="ico-badge" aria-hidden="true">🧧</div>
         <div>
-          <h2 class="invite-title">邀请好友 · 永久返 <strong>3%</strong> 余额</h2>
-          <p class="invite-sub">好友每次充值自动返现 · 好友满 ¥100 再送你 1 次盲盒抽奖</p>
+          <h2 class="invite-title">新年邀友 · 永久返 <strong>3%</strong> 余额</h2>
+          <p class="invite-sub">好友每次充值自动返现 · 好友满 ¥100 再送你 1 次新年盲盒</p>
         </div>
       </div>
       <a class="invite-btn" href="https://www.ns998.com/affiliate" target="_top">去领邀请链接 →</a>
     </section>
 
-    <!-- Block 3: Instant 9-Grid Blind Box -->
-    <section class="wheel-card" aria-label="幸运盲盒">
+    <!-- Block 3: Festive 9-Grid Blind Box (Modest Lucky Numbers) -->
+    <section class="wheel-card" aria-label="跨年幸运盲盒">
       <div class="wheel-top">
-        <h2>✨ 幸运盲盒 · 100% 中奖</h2>
-        <span>单笔充 ¥100 送 1 次 · $2.00 保底</span>
+        <h2>🎇 跨年幸运盲盒 · 100% 讨彩头</h2>
+        <span>单笔充 ¥100 送 1 次 · 喜庆必中</span>
       </div>
 
       <div class="grid-9">
-        <div class="slot" data-i="0"><span class="slot-ico">💧</span><span class="slot-val">$2.00</span></div>
-        <div class="slot" data-i="1"><span class="slot-ico">🍀</span><span class="slot-val">$3.00</span></div>
-        <div class="slot" data-i="2"><span class="slot-ico">⚡</span><span class="slot-val">$5.00</span></div>
+        <div class="slot" data-i="0"><span class="slot-ico">🏮</span><span class="slot-val">$0.66</span></div>
+        <div class="slot" data-i="1"><span class="slot-ico">🍀</span><span class="slot-val">$0.88</span></div>
+        <div class="slot" data-i="2"><span class="slot-ico">✨</span><span class="slot-val">$1.68</span></div>
 
-        <div class="slot jackpot" data-i="7"><span class="slot-ico">👑</span><span class="slot-val">$38.88</span></div>
+        <div class="slot jackpot" data-i="7"><span class="slot-ico">👑</span><span class="slot-val">$16.88</span></div>
         <button type="button" class="spin-go" id="btnSpin">
-          <strong>试转体验</strong>
-          <span>充 ¥100 找站长领真码</span>
+          <strong>试转讨彩头</strong>
+          <span>充 ¥100 找群主领真码</span>
         </button>
         <div class="slot" data-i="3"><span class="slot-ico">🎟️</span><span class="slot-val">再来一次</span></div>
 
         <div class="slot" data-i="6"><span class="slot-ico">🚀</span><span class="slot-val">+10 并发</span></div>
-        <div class="slot jackpot" data-i="5"><span class="slot-ico">🧧</span><span class="slot-val">$12.88</span></div>
-        <div class="slot" data-i="4"><span class="slot-ico">💎</span><span class="slot-val">$6.66</span></div>
+        <div class="slot jackpot" data-i="5"><span class="slot-ico">🧧</span><span class="slot-val">$5.88</span></div>
+        <div class="slot" data-i="4"><span class="slot-ico">💎</span><span class="slot-val">$2.88</span></div>
       </div>
     </section>
 
@@ -634,7 +702,7 @@
           <div class="cc-ico" aria-hidden="true">💬</div>
           <div>
             <h3 class="cc-title">联系站长 · 小鱼七七</h3>
-            <p class="cc-sub">领盲盒奖 · 充 ¥200+ 升 20 并发 · 售后秒回</p>
+            <p class="cc-sub">领盲盒码 · 充 ¥200+ 升 20 并发 · 售后秒回</p>
           </div>
         </div>
         <button type="button" class="cc-btn" id="btnOwner">扫码联系</button>
@@ -642,10 +710,10 @@
 
       <article class="contact-card">
         <div class="cc-info">
-          <div class="cc-ico" aria-hidden="true">👥</div>
+          <div class="cc-ico" aria-hidden="true">🎆</div>
           <div>
             <h3 class="cc-title">ns998 小鱼研习社</h3>
-            <p class="cc-sub">新进群领 $2.00 · 每晚 20:00 撒码 · 领工具包</p>
+            <p class="cc-sub">新进群领 $1.00 · 每晚 20:00 撒码 · 送工具包</p>
           </div>
         </div>
         <button type="button" class="cc-btn primary" id="btnGroup">扫码进群</button>
@@ -655,7 +723,7 @@
 
   <!-- Modal Dialog (`light-dismiss-a-dialog`) -->
   <dialog id="dlg" closedby="any" aria-labelledby="dlgTitle">
-    <h3 class="dlg-title" id="dlgTitle">👥 加入 ns998 小鱼研习社</h3>
+    <h3 class="dlg-title" id="dlgTitle">🏮 加入 ns998 小鱼研习社</h3>
     <p class="dlg-sub" id="dlgSub"></p>
     <div class="qr-frame">
       <img src="./group-qr.png" alt="ns998 小鱼研习社入群二维码" width="180" height="180">
@@ -690,12 +758,25 @@
         }
       });
 
-      // 2. Live Countdowns (Beijing Time UTC+8: Daily 20:00 & Friday 20:00)
+      // 2. Live Countdowns (Beijing Time UTC+8: 2027 New Year, Daily 20:00, Friday 20:00)
       function pad(n) { return String(n).padStart(2, '0'); }
+      const NY_2027_UTC = Date.UTC(2026, 11, 31, 16, 0, 0); // 2027-01-01 00:00:00 CST
+
       function updateCountdowns() {
         const nowUtc = Date.now();
         const cstOffset = 8 * 3600_000;
         const cstNow = new Date(nowUtc + cstOffset);
+
+        // 2027 New Year Countdown Pill
+        const diffNY = Math.floor((NY_2027_UTC - nowUtc) / 1000);
+        if (diffNY > 0) {
+          const nh = Math.floor(diffNY / 3600);
+          const nm = Math.floor((diffNY % 3600) / 60);
+          const ns = diffNY % 60;
+          $('nyCountdown').textContent = `🎆 距 2027 跨年 ${pad(nh)}:${pad(nm)}:${pad(ns)}`;
+        } else {
+          $('nyCountdown').textContent = '🎉 2027 元旦快乐 · 万事顺意';
+        }
 
         // Next Daily 20:00 CST
         const nextDaily = new Date(cstNow);
@@ -704,10 +785,7 @@
           nextDaily.setUTCDate(nextDaily.getUTCDate() + 1);
         }
         const diffD = Math.max(0, Math.floor((nextDaily.getTime() - cstNow.getTime()) / 1000));
-        const dh = Math.floor(diffD / 3600);
-        const dm = Math.floor((diffD % 3600) / 60);
-        const ds = diffD % 60;
-        $('cdDaily').textContent = `${pad(dh)}:${pad(dm)}:${pad(ds)}`;
+        $('cdDaily').textContent = `${pad(Math.floor(diffD / 3600))}:${pad(Math.floor((diffD % 3600) / 60))}:${pad(diffD % 60)}`;
 
         // Next Friday 20:00 CST (Friday = 5)
         const nextFri = new Date(cstNow);
@@ -727,7 +805,46 @@
       updateCountdowns();
       setInterval(updateCountdowns, 1000);
 
-      // 3. Dialog light-dismiss fallback (`light-dismiss-a-dialog`)
+      // 3. Subtle Festive Golden Shimmer Particles (respects prefers-reduced-motion)
+      const fw = $('fireworks'), fctx = fw.getContext('2d');
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        let sparkles = [];
+        function resizeFw() {
+          fw.width = window.innerWidth;
+          fw.height = window.innerHeight;
+          if (!sparkles.length) {
+            for (let i = 0; i < 28; i++) {
+              sparkles.push({
+                x: Math.random() * fw.width,
+                y: Math.random() * fw.height,
+                r: Math.random() * 2 + 0.8,
+                vy: -(Math.random() * 0.35 + 0.12),
+                vx: (Math.random() - 0.5) * 0.25,
+                a: Math.random() * Math.PI * 2,
+                gold: i % 3 !== 0
+              });
+            }
+          }
+        }
+        resizeFw();
+        window.addEventListener('resize', resizeFw);
+        function loopFw() {
+          fctx.clearRect(0, 0, fw.width, fw.height);
+          for (const s of sparkles) {
+            s.x += s.vx; s.y += s.vy; s.a += 0.03;
+            if (s.y < -10) { s.y = fw.height + 10; s.x = Math.random() * fw.width; }
+            const alpha = 0.25 + 0.45 * Math.abs(Math.sin(s.a));
+            fctx.fillStyle = s.gold ? `rgba(255, 209, 102, ${alpha})` : `rgba(255, 107, 107, ${alpha})`;
+            fctx.beginPath();
+            fctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            fctx.fill();
+          }
+          requestAnimationFrame(loopFw);
+        }
+        requestAnimationFrame(loopFw);
+      }
+
+      // 4. Dialog light-dismiss fallback (`light-dismiss-a-dialog`)
       const dlg = $('dlg');
       if (!('closedBy' in HTMLDialogElement.prototype)) {
         dlg.addEventListener('click', (e) => {
@@ -746,19 +863,19 @@
       }
 
       $('btnDaily').addEventListener('click', () =>
-        openContact('🧧 今晚 20:00 群内撒 $5.00 兑换码', '扫码加入「ns998 小鱼研习社」，每晚 8 点群主准时发 5 个 $1.00 站内兑换码，拼手速直接兑换！')
+        openContact('🏮 今晚 20:00 群内撒 $3.00 跨年码', '扫码加入「ns998 小鱼研习社」，每晚 8 点群主准时发 3 个 $1.00 站内兑换码，拼手速直接兑换！')
       );
       $('btnFriday').addEventListener('click', () =>
-        openContact('👑 周五 20:00 抽 $28.88 锦鲤大奖', '近 7 天充值满 ¥100 进「ns998 小鱼研习社」参加每周五晚 8 点小程序自动开奖，必抽 1 名 $28.88 大奖！')
+        openContact('👑 抽 $12.88 新年锦鲤好彩头', '近 7 天充值满 ¥100 进「ns998 小鱼研习社」参加每周五晚 8 点小程序自动开奖，祝你 2027 顺风顺水！')
       );
       $('btnOwner').addEventListener('click', () =>
-        openContact('💬 联系站长 · 小鱼七七', '扫码进群后直接 @或私聊群主小鱼七七：充 ¥100 领盲盒真码、充 ¥200+ 免费升 20 高并发、使用答疑秒回！')
+        openContact('💬 联系站长 · 小鱼七七', '扫码进群后直接 @或私聊群主小鱼七七：充 ¥100 领跨年盲盒码、充 ¥200+ 免费升 20 高并发、售后秒回！')
       );
       $('btnGroup').addEventListener('click', () =>
-        openContact('👥 加入 ns998 小鱼研习社', '新进群发邮箱给群主领 $2.00 见面礼 + 免费领 Codex/Cherry 一键工具包，每晚 20:00 准时撒码！')
+        openContact('🎆 加入 ns998 小鱼研习社', '2027 新年快乐！新进群发邮箱给群主领 $1.00 见面礼 + 免费领 Codex/Cherry 配置工具包，每晚 20:00 准时撒码！')
       );
 
-      // 4. Confetti & Spin Experience
+      // 5. Confetti & Modest Lucky-Number Spin Experience (EV ≈ $1.35 / real cost ≈ ¥0.27)
       let actx = null;
       function tone(f, d = 0.06, v = 0.05) {
         try {
@@ -778,9 +895,9 @@
       function burst() {
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         cvs.width = window.innerWidth; cvs.height = window.innerHeight;
-        const cols = ['#33e0b0', '#ffc14f', '#ff7a6b', '#5cb8ff'];
-        for (let i = 0; i < 65; i++) {
-          ps.push({ x: cvs.width * 0.5 + (Math.random() - 0.5) * 140, y: cvs.height * 0.45, vx: (Math.random() - 0.5) * 11, vy: -Math.random() * 10 - 3, s: Math.random() * 6 + 4, c: cols[i % cols.length], life: 70 });
+        const cols = ['#ffd166', '#e63946', '#ff8c42', '#fff1d0'];
+        for (let i = 0; i < 72; i++) {
+          ps.push({ x: cvs.width * 0.5 + (Math.random() - 0.5) * 160, y: cvs.height * 0.45, vx: (Math.random() - 0.5) * 11, vy: -Math.random() * 10 - 3, s: Math.random() * 6 + 4, c: cols[i % cols.length], life: 72 });
         }
         requestAnimationFrame(draw);
       }
@@ -792,14 +909,14 @@
       }
 
       const prizes = [
-        { i: 0, name: '$2.00 余额', w: 50 },
-        { i: 1, name: '$3.00 余额', w: 26 },
-        { i: 2, name: '$5.00 余额', w: 12 },
+        { i: 0, name: '$0.66 顺心红包', w: 38 },
+        { i: 1, name: '$0.88 发财红包', w: 28 },
+        { i: 2, name: '$1.68 一路发', w: 18 },
         { i: 3, name: '再来一次', w: 6 },
-        { i: 4, name: '$6.66 余额', w: 3.5 },
-        { i: 5, name: '$12.88 余额', w: 1.5 },
-        { i: 6, name: '+10 并发升级', w: 0.8 },
-        { i: 7, name: '$38.88 锦鲤大奖', w: 0.2 }
+        { i: 4, name: '$2.88 好运连连', w: 6 },
+        { i: 5, name: '$5.88 跨年大吉', w: 2.5 },
+        { i: 6, name: '+10 并发升级', w: 1.0 },
+        { i: 7, name: '$16.88 新年锦鲤', w: 0.5 }
       ];
       let spinning = false;
       $('btnSpin').addEventListener('click', () => {
@@ -822,8 +939,8 @@
             $('btnSpin').disabled = false;
             ding(); burst();
             openContact(
-              `🎉 试转手气：${won.name}！`,
-              '单笔充值满 ¥100（或邀请好友满 ¥100），扫码进「ns998 小鱼研习社」私聊群主小鱼七七，立刻领取你的真·必中盲盒兑换码！'
+              `🎆 跨年手气：${won.name}！`,
+              '单笔充值满 ¥100（或邀请好友满 ¥100），扫码进「ns998 小鱼研习社」私聊群主小鱼七七，领取你的新年讨彩头真码！'
             );
             return;
           }
