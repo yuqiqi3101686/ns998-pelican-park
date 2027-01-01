@@ -1,9 +1,12 @@
-name: ns998 小鸟乐园每日满血打卡
+name: ns998 智商检测每日满血打卡
 
 on:
   schedule:
-    # 北京时间每天早上 10:00 准时跑 1 张 (UTC 02:00)，一天仅约 2 分钱
-    - cron: '0 2 * * *'
+    # 避开 GitHub 全球 :00 整点大堵车，采用早间 3 个冷门分钟错峰双保险 (北京时间 08:17 / 09:23 / 09:47)
+    # 首个排上号的窗口跑完 1 张高分图后，后续备用窗口检测到当日已打卡会在 0.1 秒内自动 0 消耗跳过！
+    - cron: '17 0 * * *'
+    - cron: '23 1 * * *'
+    - cron: '47 1 * * *'
   workflow_dispatch:
 
 permissions:
@@ -21,18 +24,23 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Run live ns998 pelican & IQ check
+      - name: Run live ns998 full-high IQ & visual QA check
         env:
           NS998_BASE_URL: https://www.ns998.com
           NS998_GPT_KEY: ${{ secrets.NS998_GPT_KEY }}
           NS998_CLAUDE_KEY: ${{ secrets.NS998_CLAUDE_KEY }}
           NS998_GEMINI_KEY: ${{ secrets.NS998_GEMINI_KEY }}
+          FORCE_RUN: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
         run: node scripts/run_benchmark.mjs
 
-      - name: Commit updated results
+      - name: Commit updated results if new high-QA run passed
         run: |
           git config user.name "ns998-iq-bot"
           git config user.email "bot@ns998.com"
           git add data/results.json data/results.js
-          git diff --staged --quiet || git commit -m "chore: update IQ showcase $(date -u +'%Y-%m-%d %H:%M UTC')"
-          git push
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update IQ showcase $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git push
+          else
+            echo "No new showcase commit needed."
+          fi
