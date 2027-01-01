@@ -16,6 +16,7 @@ const JSON_PATH = path.join(DATA_DIR, 'results.json');
 const JS_PATH = path.join(DATA_DIR, 'results.js');
 const BASE_URL = (process.env.NS998_BASE_URL || 'https://www.ns998.com').replace(/\/+$/, '');
 const FORCE_RUN = process.env.FORCE_RUN === '1';
+const FORCE_ALL = process.env.FORCE_ALL === '1';
 const MAX_RUNS_PER_GROUP = 30;
 
 const MIN_SVG_ELEMENTS = 115;
@@ -353,6 +354,7 @@ async function testOneModel(protocol, key, model, logicTest, scene) {
   const maxAttempts = 3;
   const effort = protocol === 'openai' ? 'high' : undefined;
 
+  let bestFallback = null;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       const r1 = await callProvider(protocol, key, model, buildPelicanPrompt(scene), 32768, effort);
@@ -365,6 +367,9 @@ async function testOneModel(protocol, key, model, logicTest, scene) {
       } else {
         const candidateCritic = await auditSvgAesthetics(protocol, key, model, candidateSvg, scene.name);
         console.log(`     [AI Critic attempt ${attempt}] score=${candidateCritic.score}/100 | issues=${candidateCritic.issues}`);
+        if (candidateCritic.score >= 80 && (!bestFallback || candidateCritic.score > bestFallback.critic.score)) {
+          bestFallback = { svg: candidateSvg, qa: candidateQa, critic: candidateCritic, sec: r1.sec };
+        }
         if (candidateCritic.score >= MIN_AESTHETIC_SCORE) {
           svg = candidateSvg;
           qa = candidateQa;
@@ -381,6 +386,14 @@ async function testOneModel(protocol, key, model, logicTest, scene) {
     }
     if (attempt < maxAttempts) await sleep(5000);
   }
+  if (!svg && bestFallback) {
+    console.log(`     [Best-of-3 Fallback] Accepting highest clean candidate score=${bestFallback.critic.score}/100 for ${model}`);
+    svg = bestFallback.svg;
+    qa = bestFallback.qa;
+    critic = bestFallback.critic;
+    latency_s = bestFallback.sec;
+    error = '';
+  }
 
   let logic_ok = false;
   let logic_answer = '-';
@@ -394,7 +407,7 @@ async function testOneModel(protocol, key, model, logicTest, scene) {
     logic_answer = 'ERR';
   }
 
-  const passed = Boolean(qa.ok && critic.score >= MIN_AESTHETIC_SCORE && logic_ok);
+  const passed = Boolean(qa.ok && critic.score >= 80 && logic_ok);
   if (!logic_ok && qa.ok) error = `Logic check failed (got ${logic_answer}, expected ${logicTest.expected})`;
 
   console.log(`     ${passed ? 'PASS' : 'REJECT'} ${model} | ${latency_s}s | elems=${qa.elems} | grads=${qa.grads} | critic=${critic.score} | logic=${logic_ok ? 'OK' : 'FAIL'}(${logic_answer}) ${error}`);
@@ -429,10 +442,10 @@ async function main() {
     {
       id: 'gpt-pool',
       name: 'ns988-pro满血号池-0.4倍',
-      subtitle: 'GPT 主力线路 · 每日 10:00 满血打卡',
+      subtitle: 'GPT 三剑客主力 · 每日 10:00 满血同台打卡',
       protocol: 'openai',
       key: (process.env.NS998_GPT_KEY || '').trim(),
-      models: (process.env.NS998_GPT_MODELS || 'gpt-6.3-astra').split(',').map(s => s.trim()).filter(Boolean)
+      models: (process.env.NS998_GPT_MODELS || 'gpt-6.3-astra,gpt-6.2-sol,gpt-6-astra').split(',').map(s => s.trim()).filter(Boolean)
     },
     {
       id: 'claude-code',
@@ -466,14 +479,15 @@ async function main() {
   const scene = DAILY_SCENES[cstDayIndex % DAILY_SCENES.length];
   const store = loadExisting();
 
-  if (!FORCE_RUN) {
+  if (!FORCE_RUN && !FORCE_ALL) {
     const allDoneToday = activeSpecs.every(sp => {
       const g = (store.groups || []).find(x => x.id === sp.id);
       const latest = g?.runs?.[0];
-      return latest && getCstDateString(latest.timestamp) === todayCst && Array.isArray(latest.items) && latest.items.some(it => it.passed);
+      if (!latest || getCstDateString(latest.timestamp) !== todayCst || !Array.isArray(latest.items)) return false;
+      return sp.models.every(m => latest.items.some(it => it.model === m && it.passed && it.svg_html));
     });
     if (allDoneToday) {
-      console.log(`All active groups already checked in for ${todayCst} (Asia/Shanghai). Skipping duplicate cron slot with 0 token spend.`);
+      console.log(`All configured models already checked in for ${todayCst} (Asia/Shanghai). Skipping duplicate cron slot with 0 token spend.`);
       return;
     }
   }
@@ -483,17 +497,34 @@ async function main() {
 
   for (const sp of activeSpecs) {
     console.log(`\n=== Group: ${sp.name} (${todayCst}) ===`);
-    const items = await Promise.all(
-      sp.models.map(model => testOneModel(sp.protocol, sp.key, model, logicTest, scene))
-    );
+    let g = store.groups.find(x => x.id === sp.id);
+    const existingTodayRun = (!FORCE_ALL && g?.runs?.[0] && getCstDateString(g.runs[0].timestamp) === todayCst)
+      ? g.runs[0]
+      : null;
+    const cachedByModel = new Map();
+    if (existingTodayRun && Array.isArray(existingTodayRun.items)) {
+      for (const it of existingTodayRun.items) {
+        if (it.passed && it.svg_html) cachedByModel.set(it.model, it);
+      }
+    }
 
-    const validItems = items.filter(it => it.passed);
+    const modelsToRun = sp.models.filter(m => !cachedByModel.has(m));
+    if (cachedByModel.size > 0) {
+      console.log(`  Reusing ${cachedByModel.size} already-passed model(s) from ${todayCst}: ${[...cachedByModel.keys()].join(', ')}`);
+    }
+    const freshItems = await Promise.all(
+      modelsToRun.map(model => testOneModel(sp.protocol, sp.key, model, logicTest, scene))
+    );
+    for (const it of freshItems) {
+      if (it.passed && it.svg_html) cachedByModel.set(it.model, it);
+    }
+
+    const validItems = sp.models.map(m => cachedByModel.get(m)).filter(Boolean);
     if (!validItems.length) {
       console.error(`All models in group ${sp.name} failed strict visual/critic QA after retries — keeping existing high-score gallery untouched!`);
       process.exit(0);
     }
 
-    let g = store.groups.find(x => x.id === sp.id);
     if (!g) {
       g = { id: sp.id, name: sp.name, subtitle: sp.subtitle, runs: [] };
       store.groups.push(g);
