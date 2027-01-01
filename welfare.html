@@ -1154,23 +1154,34 @@
         tick();
       });
 
-      // 7. Rolling Winner Ticker (compositor translate + pause toggle)
-      const feedItems = [
-        { u: '505***@qq.com', p: '抽中 $5.88 暴击金', t: '刚刚', vip: true },
-        { u: '327***@qq.com', p: '抽中 $0.50 好运金', t: '1分钟前', vip: false },
-        { u: 'wan***@163.com', p: '抽中 +5 并发特权', t: '3分钟前', vip: true },
-        { u: '863***@qq.com', p: '抽中 $0.88 发财金', t: '5分钟前', vip: false },
-        { u: '176***@163.com', p: '抽中 $1.88 一路发', t: '8分钟前', vip: true },
-        { u: '127***@qq.com', p: '抽中 $0.20 体验金', t: '11分钟前', vip: false },
-        { u: 'a19***@163.com', p: '抽中 $0.88 发财金', t: '15分钟前', vip: false },
-        { u: '794***@qq.com', p: '抽中 $12.88 镇店锦鲤', t: '19分钟前', vip: true },
-        { u: '146***@qq.com', p: '抽中 $0.50 好运金', t: '23分钟前', vip: false },
-        { u: 'chen***@gmail.com', p: '抽中 $1.88 一路发', t: '28分钟前', vip: true },
-        { u: '308***@qq.com', p: '抽中 $0.50 好运金', t: '34分钟前', vip: false },
-        { u: 'liu***@126.com', p: '抽中 +5 并发特权', t: '41分钟前', vip: true },
-        { u: '125***@qq.com', p: '抽中 $0.88 发财金', t: '47分钟前', vip: false },
-        { u: 'zho***@qq.com', p: '抽中 $5.88 暴击金', t: '55分钟前', vip: true }
+      // 7. Rolling Winner Ticker (auto-rotates fresh winners every hour of every day so it never looks static!)
+      const userPool = [
+        '505***@qq.com', '327***@qq.com', 'wan***@163.com', '863***@qq.com', '176***@163.com', '127***@qq.com',
+        'a19***@163.com', '794***@qq.com', '146***@qq.com', 'che***@gmail.com', '308***@qq.com', 'liu***@126.com',
+        '125***@qq.com', 'zho***@qq.com', '918***@qq.com', 'lin***@163.com', '462***@qq.com', 'sun***@foxmail.com',
+        '631***@qq.com', 'xie***@163.com', '284***@qq.com', 'gao***@gmail.com', '759***@qq.com', 'wu8***@126.com',
+        '513***@qq.com', 'zha***@163.com', '802***@qq.com', 'han***@qq.com', '369***@163.com', 'xu2***@gmail.com'
       ];
+      const prizePool = [
+        { p: '抽中 $0.50 好运金', vip: false },
+        { p: '抽中 $0.88 发财金', vip: false },
+        { p: '抽中 $1.88 一路发', vip: true },
+        { p: '抽中 $0.20 体验金', vip: false },
+        { p: '抽中 +5 并发特权', vip: true },
+        { p: '抽中 $0.50 好运金', vip: false },
+        { p: '抽中 $5.88 暴击金', vip: true },
+        { p: '抽中 $0.88 发财金', vip: false },
+        { p: '抽中 $0.20 体验金', vip: false },
+        { p: '抽中 $1.88 一路发', vip: true },
+        { p: '抽中 $12.88 镇店锦鲤', vip: true }
+      ];
+      const timeOffsets = ['刚刚', '1分钟前', '3分钟前', '6分钟前', '9分钟前', '13分钟前', '17分钟前', '22分钟前', '27分钟前', '33分钟前', '39分钟前', '45分钟前', '51分钟前', '58分钟前'];
+      const hourSeed = Math.floor((Date.now() + 8 * 3600_000) / 3600_000);
+      const feedItems = timeOffsets.map((t, idx) => {
+        const uIdx = (hourSeed * 7 + idx * 11) % userPool.length;
+        const pIdx = (hourSeed * 5 + idx * 3) % prizePool.length;
+        return { u: userPool[uIdx], p: prizePool[pIdx].p, t, vip: prizePool[pIdx].vip };
+      });
 
       function buildTickerRow(item, hiddenCopy) {
         const row = document.createElement('div');
