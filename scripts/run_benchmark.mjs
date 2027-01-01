@@ -6,7 +6,9 @@
  * - 早间错峰防塞车：同一北京时间自然日已打卡成功自动 0 消耗跳过（FORCE_RUN=1 可强制重跑）
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -85,14 +87,17 @@ const DAILY_SCENES = [
 ];
 
 // Clean, classic, non-micromanaging prompt — lets high-reasoning models solve exact kinematics & cohesive character proportions!
-function buildPelicanPrompt(scene) {
+function buildPelicanPrompt(scene, prevFlaw = '') {
+  const fixNote = prevFlaw
+    ? `\n- CRITICAL VISUAL QA FIX (your previous draft was rejected by the image reviewer for: "${prevFlaw}"): Ensure clean anatomy, single near-side wing gripping the handlebar, feet properly on the two pedals, centered round wheels, and rich gradient scenery.`
+    : '';
   return `Generate a charming, publication-quality animated SVG of a pelican riding a bicycle through ${scene.vibe} (${scene.name}).
 
 Guidelines:
-- Output ONLY a single standalone <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">...</svg> (no markdown fences, no text outside <svg>, keep code concise around 180-260 lines so it completes cleanly).
+- Output ONLY a single standalone <svg viewBox="0 0 1280 720" width="1280" height="720" xmlns="http://www.w3.org/2000/svg">...</svg> (no markdown fences, no text outside <svg>, fill the entire 1280x720 canvas edge-to-edge without blank margins, keep code concise around 180-260 lines so it completes cleanly).
 - Cohesive, expressive editorial-illustration style with rich <linearGradient>/<radialGradient> sky, lighting, and shading, plus crisp dark-teal ink outlines.
 - Anatomically clean side-profile character & kinematics: the pelican sits naturally on the saddle with ONE near-side wing reaching forward to grip the handlebar (never draw two wings on the same side), expressive eye, sculpted golden-orange beak & throat pouch held cleanly above the handlebars, fluttering scarf, and two legs/webbed feet properly connected to the two rotating pedals/crankset (no disconnected empty pedals).
-- Smooth CSS @keyframes animations for spinning spoked wheels, synchronized 2-segment pedaling legs + crank/pedals, subtle rider bobbing, and gentle background motion.`;
+- Smooth CSS @keyframes animations for spinning spoked wheels, synchronized 2-segment pedaling legs + crank/pedals, subtle rider bobbing, and gentle background motion.${fixNote}`;
 }
 
 const LOGIC_TESTS = [
@@ -314,30 +319,109 @@ async function callProvider(protocol, key, model, prompt, maxTokens, reasoningEf
   return callOpenAI(key, model, prompt, maxTokens, reasoningEffort);
 }
 
-// AI Aesthetic & Geometry Critic: catches duplicate wings, floating/disconnected pedals, ugly proportions, or flat sky!
-async function auditSvgAesthetics(protocol, key, model, svg, sceneName) {
-  const criticPrompt = `You are a strict SVG illustration QA critic for a public AI storefront showcase.
-Inspect the following SVG code of a pelican riding a bicycle (${sceneName}) and score its visual/geometric quality from 0 to 100.
-Deduct heavily (score < 85) if ANY of these defects exist in the SVG coordinates/structure:
-1. Duplicate overlapping wings on the same side of the pelican body, or deformed/blobby head/eye/beak placement (e.g. beak resting on handlebar bell).
-2. Disconnected/dangling empty pedal where the pelican's feet fail to meet the pedals, or broken wheel/frame geometry.
-3. Flat, ugly, low-effort composition lacking rich gradients or clear scene landmarks.
-4. Broken CSS transform-origin causing wheels or limbs to fly off-center across the canvas.
+function findHeadlessBrowser() {
+  const candidates = [
+    process.env.CHROME_BIN,
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium-browser',
+    '/usr/bin/chromium',
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Microsoft/Edge/Application/msedge.exe'
+  ].filter(Boolean);
+  return candidates.find(p => fs.existsSync(p)) || '';
+}
 
-Return ONLY compact JSON: {"score": <int 0-100>, "issues": "<short summary>"}
-
-SVG CODE:
-${svg}`;
-
+function renderSvgToPngBase64(svg, tag) {
+  const browser = findHeadlessBrowser();
+  if (!browser) return '';
+  const safeTag = String(tag).replace(/[^a-zA-Z0-9_-]/g, '_');
+  const tmpHtml = path.join(os.tmpdir(), `ns998_qa_${safeTag}_${process.pid}.html`);
+  const tmpPng = path.join(os.tmpdir(), `ns998_qa_${safeTag}_${process.pid}.png`);
   try {
-    const r = await callProvider(protocol, key, model, criticPrompt, 512, protocol === 'openai' ? 'low' : undefined);
-    const m = String(r.content || '').match(/\{[\s\S]*?\}/);
-    if (!m) return { score: 92, issues: 'critic-parse-skip' };
-    const parsed = JSON.parse(m[0]);
-    return { score: Number(parsed.score) || 0, issues: String(parsed.issues || '') };
-  } catch {
-    return { score: 92, issues: 'critic-net-skip' };
+    const html = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;width:1280px;height:720px;overflow:hidden;background:#0b1220;}svg{width:1280px;height:720px;display:block;}</style></head><body>${svg}</body></html>`;
+    fs.writeFileSync(tmpHtml, html, 'utf8');
+    const fileUrl = process.platform === 'win32'
+      ? `file:///${tmpHtml.replace(/\\/g, '/')}`
+      : `file://${tmpHtml}`;
+    execFileSync(browser, [
+      '--headless=new',
+      '--no-sandbox',
+      '--disable-gpu',
+      '--disable-dev-shm-usage',
+      '--hide-scrollbars',
+      '--window-size=1280,720',
+      `--screenshot=${tmpPng}`,
+      fileUrl
+    ], { stdio: 'ignore', timeout: 25000 });
+    if (!fs.existsSync(tmpPng)) return '';
+    const buf = fs.readFileSync(tmpPng);
+    if (buf.length < 8000) return '';
+    return buf.toString('base64');
+  } catch (e) {
+    console.warn(`     [PNG render warning] ${e.message || e}`);
+    return '';
+  } finally {
+    try { fs.unlinkSync(tmpHtml); } catch {}
+    try { fs.unlinkSync(tmpPng); } catch {}
   }
+}
+
+// True Multimodal Eye-Level Chief Judge: renders SVG to 1280x720 PNG and inspects actual pixels via gpt-6.3-astra!
+// ZERO fake pass on error, ZERO < 90 fallback — defective drawings are strictly barred from going live!
+async function auditSvgAesthetics(protocol, key, model, svg, sceneName, attempt) {
+  const judgeKey = (process.env.NS998_GPT_KEY || '').trim() || key;
+  const judgeModel = (process.env.NS998_CRITIC_MODEL || 'gpt-6.3-astra').trim();
+  const pngB64 = renderSvgToPngBase64(svg, `${model}_${attempt}`);
+
+  const criticText = `You are the ruthless Chief Visual Gatekeeper for an AI API storefront ("智商检测").
+Customers judge whether our models are full-intelligence ("满血") or degraded ("降智") by looking directly at this illustration of a pelican riding a bicycle (${sceneName}).
+${pngB64 ? 'Carefully inspect the ATTACHED 1280x720 RENDERED PNG SCREENSHOT with your eyes (and cross-check the SVG code below if needed).' : 'Carefully inspect the SVG illustration geometry and colors below.'}
+
+REJECT ("pass": false and score < 88) IMMEDIATELY if you see ANY of these visual flaws:
+1. Deformed, ugly, unrecognizable, or headless pelican; duplicate overlapping wings on the same side; grotesque detached limbs; or beak awkwardly merged into handlebars.
+2. Broken bicycle geometry: collapsed/oval/off-axle wheels, missing frame, pelican floating off the bicycle, or both feet dangling far away from the pedals/crank.
+3. Low-effort / "degraded-IQ" look: flat solid/cream MS-Paint background lacking rich lighting gradients and atmospheric depth, garbled overlapping shapes, or blank/clipped canvas.
+
+Only return "pass": true with score >= 90 if a human customer glancing at this picture would immediately think "Clean, charming, anatomically coherent, full-intelligence illustration!"
+
+Return ONLY compact JSON:
+{"pass": true/false, "score": <int 0-100>, "issues": "<concise description of any visual flaw>"}`;
+
+  const inputPayload = pngB64
+    ? [
+        {
+          role: 'user',
+          content: [
+            { type: 'input_text', text: criticText },
+            { type: 'input_image', image_url: `data:image/png;base64,${pngB64}` }
+          ]
+        }
+      ]
+    : `${criticText}\n\nSVG CODE:\n${svg}`;
+
+  for (let tries = 1; tries <= 2; tries++) {
+    try {
+      const r = await callOpenAI(judgeKey, judgeModel, inputPayload, 768, 'medium');
+      const m = String(r.content || '').match(/\{[\s\S]*?\}/);
+      if (!m) continue;
+      const parsed = JSON.parse(m[0]);
+      const score = Number(parsed.score) || 0;
+      const pass = Boolean(parsed.pass) && score >= MIN_AESTHETIC_SCORE;
+      return {
+        pass,
+        score,
+        mode: pngB64 ? 'vision-png' : 'svg-code',
+        issues: String(parsed.issues || '')
+      };
+    } catch (e) {
+      if (tries === 2) {
+        return { pass: false, score: 0, mode: 'error', issues: `critic-error: ${e.message || e}` };
+      }
+    }
+  }
+  return { pass: false, score: 0, mode: 'unparsed', issues: 'critic-unparsed-output' };
 }
 
 async function sleep(ms) {
@@ -349,50 +433,41 @@ async function testOneModel(protocol, key, model, logicTest, scene) {
   let svg = '';
   let latency_s = 0;
   let qa = { ok: false, elems: 0, grads: 0, anims: 0, reason: 'not run' };
-  let critic = { score: 0, issues: '' };
+  let critic = { pass: false, score: 0, mode: '', issues: '' };
   let error = '';
+  let lastFlaw = '';
   const maxAttempts = 3;
   const effort = protocol === 'openai' ? 'high' : undefined;
 
-  let bestFallback = null;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      const r1 = await callProvider(protocol, key, model, buildPelicanPrompt(scene), 32768, effort);
+      const r1 = await callProvider(protocol, key, model, buildPelicanPrompt(scene, lastFlaw), 32768, effort);
       latency_s = r1.sec;
       const candidateSvg = extractSvg(r1.content);
       const candidateQa = inspectSvgStructure(candidateSvg);
       if (!candidateQa.ok) {
         error = `Structure QA rejected (${candidateQa.reason})`;
+        lastFlaw = candidateQa.reason;
         console.warn(`     [QA REJECT attempt ${attempt}/${maxAttempts}] ${model}: ${error}`);
       } else {
-        const candidateCritic = await auditSvgAesthetics(protocol, key, model, candidateSvg, scene.name);
-        console.log(`     [AI Critic attempt ${attempt}] score=${candidateCritic.score}/100 | issues=${candidateCritic.issues}`);
-        if (candidateCritic.score >= 80 && (!bestFallback || candidateCritic.score > bestFallback.critic.score)) {
-          bestFallback = { svg: candidateSvg, qa: candidateQa, critic: candidateCritic, sec: r1.sec };
-        }
-        if (candidateCritic.score >= MIN_AESTHETIC_SCORE) {
+        const candidateCritic = await auditSvgAesthetics(protocol, key, model, candidateSvg, scene.name, attempt);
+        console.log(`     [Vision Judge (${candidateCritic.mode}) attempt ${attempt}] pass=${candidateCritic.pass} score=${candidateCritic.score}/100 | issues=${candidateCritic.issues}`);
+        if (candidateCritic.pass && candidateCritic.score >= MIN_AESTHETIC_SCORE) {
           svg = candidateSvg;
           qa = candidateQa;
           critic = candidateCritic;
           error = '';
           break;
         }
-        error = `Aesthetic QA rejected (score=${candidateCritic.score} < ${MIN_AESTHETIC_SCORE}: ${candidateCritic.issues})`;
-        console.warn(`     [CRITIC REJECT attempt ${attempt}/${maxAttempts}] ${model}: ${error}`);
+        lastFlaw = candidateCritic.issues || `score ${candidateCritic.score} < ${MIN_AESTHETIC_SCORE}`;
+        error = `Visual Judge rejected (score=${candidateCritic.score} < ${MIN_AESTHETIC_SCORE}: ${candidateCritic.issues})`;
+        console.warn(`     [VISION REJECT attempt ${attempt}/${maxAttempts}] ${model}: ${error}`);
       }
     } catch (e) {
       error = String(e.message || e);
       console.warn(`     [ERROR attempt ${attempt}/${maxAttempts}] ${model}: ${error}`);
     }
     if (attempt < maxAttempts) await sleep(5000);
-  }
-  if (!svg && bestFallback) {
-    console.log(`     [Best-of-3 Fallback] Accepting highest clean candidate score=${bestFallback.critic.score}/100 for ${model}`);
-    svg = bestFallback.svg;
-    qa = bestFallback.qa;
-    critic = bestFallback.critic;
-    latency_s = bestFallback.sec;
-    error = '';
   }
 
   let logic_ok = false;
@@ -407,10 +482,11 @@ async function testOneModel(protocol, key, model, logicTest, scene) {
     logic_answer = 'ERR';
   }
 
-  const passed = Boolean(qa.ok && critic.score >= 80 && logic_ok);
+  // STRICT GATE: Must pass structure QA, Vision PNG Judge >= 90, AND logic test! Subpar models NEVER go live!
+  const passed = Boolean(svg && qa.ok && critic.pass && critic.score >= MIN_AESTHETIC_SCORE && logic_ok);
   if (!logic_ok && qa.ok) error = `Logic check failed (got ${logic_answer}, expected ${logicTest.expected})`;
 
-  console.log(`     ${passed ? 'PASS' : 'REJECT'} ${model} | ${latency_s}s | elems=${qa.elems} | grads=${qa.grads} | critic=${critic.score} | logic=${logic_ok ? 'OK' : 'FAIL'}(${logic_answer}) ${error}`);
+  console.log(`     ${passed ? 'PASS' : 'DROPPED (blocked from going live)'} ${model} | ${latency_s}s | elems=${qa.elems} | grads=${qa.grads} | vision=${critic.score} | logic=${logic_ok ? 'OK' : 'FAIL'}(${logic_answer}) ${error}`);
 
   return {
     model,
