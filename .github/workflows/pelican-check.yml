@@ -2,12 +2,19 @@ name: ns998 智商检测每日满血打卡
 
 on:
   schedule:
-    # 避开 GitHub 全球 :00 整点大堵车，采用早间 3 个冷门分钟错峰双保险 (北京时间 08:17 / 09:23 / 09:47)
-    # 首个排上号的窗口跑完 1 张高分图后，后续备用窗口检测到当日已打卡会在 0.1 秒内自动 0 消耗跳过！
+    # 跨天四重错峰保险（北京时间 00:23 / 04:37 / 08:17 / 09:23）
+    # 即使 GitHub 免费队列延迟数小时，00:23 凌晨首轮也会在清晨 07:00 前提前产出当日满血图！
+    # 首轮打卡成功后，后续备用窗口检测到当日已满血通过会在 0.1 秒内 0 Token 消耗秒退！
+    - cron: '23 16 * * *'
+    - cron: '37 20 * * *'
     - cron: '17 0 * * *'
     - cron: '23 1 * * *'
-    - cron: '47 1 * * *'
   workflow_dispatch:
+    inputs:
+      force_rerun:
+        description: '强制重跑今日全部模型 (1=强制重跑, 0=仅补跑今日未完成模型)'
+        required: false
+        default: '0'
 
 permissions:
   contents: write
@@ -15,6 +22,9 @@ permissions:
 jobs:
   run-pelican-check:
     runs-on: ubuntu-latest
+    concurrency:
+      group: ns998-pelican-daily
+      cancel-in-progress: false
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -22,21 +32,22 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
-      - name: Run live ns998 full-high IQ & visual QA check
+      - name: Run live ns998 full-high IQ & headless Chrome Vision QA check
         env:
           NS998_BASE_URL: https://www.ns998.com
           NS998_GPT_KEY: ${{ secrets.NS998_GPT_KEY }}
           NS998_CLAUDE_KEY: ${{ secrets.NS998_CLAUDE_KEY }}
           NS998_GEMINI_KEY: ${{ secrets.NS998_GEMINI_KEY }}
-          FORCE_RUN: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          FORCE_RUN: ${{ github.event.inputs.force_rerun == '1' && '1' || '0' }}
         run: node scripts/run_benchmark.mjs
 
       - name: Commit updated results if new high-QA run passed
         run: |
           git config user.name "ns998-iq-bot"
           git config user.email "bot@ns998.com"
+          git pull --rebase origin main || true
           git add data/results.json data/results.js
           if ! git diff --staged --quiet; then
             git commit -m "chore: update IQ showcase $(date -u +'%Y-%m-%d %H:%M UTC')"
