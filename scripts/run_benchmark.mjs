@@ -466,6 +466,13 @@ async function main() {
   ];
 
   const activeSpecs = specs.filter(s => s.key);
+  // Daily automatic Supabase free-tier keepalive ping (prevents 7-day inactivity pause on ns998-welfare)
+  await fetch('https://vyrltjckoatsyeebfmvr.supabase.co/functions/v1/welfare-api', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'ping' })
+  }).catch(() => {});
+
   if (!activeSpecs.length) {
     console.error('No API keys provided. Set NS998_GPT_KEY.');
     process.exit(1);
