@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem("ns998-welfare-scheme") ?? "dark";
+    } catch {}
+  </script>
+  <title>每日签到 &amp; 幸运抽奖 - ns998</title>
+  <style>
+    :root {
+      --bg-l: #f3f7fb;
+      --bg-d: #0a0f18;
+      --card-l: #ffffff;
+      --card-d: #121a27;
+      --tile-l: #eef3fa;
+      --tile-d: #182334;
+      --text-l: #0e1a28;
+      --text-d: #f3f7fc;
+      --muted-l: #60768d;
+      --muted-d: #879cb3;
+      --border-l: rgba(15, 35, 60, 0.10);
+      --border-d: rgba(255, 255, 255, 0.08);
+      --accent-l: #0a986e;
+      --accent-d: #33e0b0;
+      --gold-l: #c47400;
+      --gold-d: #ffc14f;
+
+      --bg: var(--bg-l);
+      --card: var(--card-l);
+      --tile: var(--tile-l);
+      --text: var(--text-l);
+      --muted: var(--muted-l);
+      --border: var(--border-l);
+      --accent: var(--accent-l);
+      --gold: var(--gold-l);
+      --glow: rgba(51, 224, 176, 0.12);
+      --cta-main: linear-gradient(135deg, #14c496, #35e2b3);
+      --cta-main-ink: #03221a;
+      --cta-vip: linear-gradient(135deg, #ffc44d, #ff8f36);
+      --cta-vip-ink: #260f00;
+
+      @media (prefers-color-scheme: dark) {
+        --bg: var(--bg-d);
+        --card: var(--card-d);
+        --tile: var(--tile-d);
+        --text: var(--text-d);
+        --muted: var(--muted-d);
+        --border: var(--border-d);
+        --accent: var(--accent-d);
+        --gold: var(--gold-d);
+      }
+
+      @supports (color: light-dark(white, black)) {
+        --bg: light-dark(var(--bg-l), var(--bg-d));
+        --card: light-dark(var(--card-l), var(--card-d));
+        --tile: light-dark(var(--tile-l), var(--tile-d));
+        --text: light-dark(var(--text-l), var(--text-d));
+        --muted: light-dark(var(--muted-l), var(--muted-d));
+        --border: light-dark(var(--border-l), var(--border-d));
+        --accent: light-dark(var(--accent-l), var(--accent-d));
+        --gold: light-dark(var(--gold-l), var(--gold-d));
+      }
+
+      color-scheme: light dark;
+      accent-color: var(--accent);
+
+      &:has(> head > meta[name="color-scheme"][content="dark"]) {
+        color-scheme: dark;
+        --bg: var(--bg-d);
+        --card: var(--card-d);
+        --tile: var(--tile-d);
+        --text: var(--text-d);
+        --muted: var(--muted-d);
+        --border: var(--border-d);
+        --accent: var(--accent-d);
+        --gold: var(--gold-d);
+      }
+      &:has(> head > meta[name="color-scheme"][content="light"]) {
+        color-scheme: light;
+        --bg: var(--bg-l);
+        --card: var(--card-l);
+        --tile: var(--tile-l);
+        --text: var(--text-l);
+        --muted: var(--muted-l);
+        --border: var(--border-l);
+        --accent: var(--accent-l);
+        --gold: var(--gold-l);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(ellipse 72% 42% at 50% -10%, var(--glow), transparent 68%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 20px 38px;
+    }
+
+    #confetti {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .top h1 {
+      margin: 0;
+      font-size: 23px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+    .top-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .chip strong { color: var(--accent); margin-left: 4px; }
+    .chip.gold strong { color: var(--gold); }
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Account Binding Card */
+    .auth-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 18px;
+    }
+    .auth-form {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+    .auth-form.hidden, .auth-bound.hidden { display: none; }
+    .inp {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--tile);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+    }
+    .inp:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .auth-help {
+      margin: 8px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .auth-bound {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .auth-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+      font-weight: 800;
+    }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+    .status-dot.warn { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+    .auth-tag {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 900;
+      background: rgba(51, 224, 176, 0.15);
+      color: var(--accent);
+    }
+    .auth-tag.warn { background: rgba(255, 193, 79, 0.16); color: var(--gold); }
+
+    /* 7-Day Check-In Card */
+    .checkin-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px 22px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.16);
+    }
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .sec-head h2 { margin: 0; font-size: 17.5px; font-weight: 900; }
+    .sec-sub { font-size: 12.5px; font-weight: 800; color: var(--muted); }
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .day-box {
+      background: var(--tile);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 6px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .day-box.done {
+      border-color: rgba(51, 224, 176, 0.45);
+      background: rgba(51, 224, 176, 0.11);
+    }
+    .day-box.chest {
+      border-color: rgba(255, 193, 79, 0.48);
+      background: linear-gradient(155deg, rgba(255, 193, 79, 0.16), rgba(255, 120, 70, 0.10));
+    }
+    .d-lbl { font-size: 11.5px; font-weight: 800; color: var(--muted); }
+    .d-ico { font-size: 20px; line-height: 1.1; }
+    .d-pts { font-size: 13px; font-weight: 900; color: var(--accent); }
+    .day-box.chest .d-pts { color: var(--gold); }
+
+    .checkin-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 11px 16px;
+      border-radius: 14px;
+      background: var(--tile);
+    }
+    .cf-hint { font-size: 13px; font-weight: 800; color: var(--muted); }
+    .cf-hint strong { color: var(--gold); }
+    .cta-btn {
+      appearance: none;
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 22px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      background: var(--cta-main);
+      color: var(--cta-main-ink);
+      white-space: nowrap;
+      transition: transform 0.14s ease;
+    }
+    .cta-btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .cta-btn:disabled { opacity: 0.62; cursor: default; }
+
+    /* Main Split: 9-Grid Left + My Redeem Codes Wallet Right */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+    }
+    .wheel-card, .wallet-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px 22px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.16);
+    }
+    .grid-9 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .slot {
+      background: var(--tile);
+      border: 1.5px solid var(--border);
+      border-radius: 15px;
+      padding: 15px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 88px;
+      transition: transform 0.1s ease, border-color 0.1s ease, box-shadow 0.1s ease;
+    }
+    .slot.jackpot {
+      background: linear-gradient(150deg, rgba(255, 193, 79, 0.18), rgba(230, 70, 70, 0.12));
+      border-color: rgba(255, 193, 79, 0.42);
+    }
+    .slot.lit {
+      border-color: var(--gold);
+      background: rgba(255, 193, 79, 0.30);
+      box-shadow: 0 0 22px rgba(255, 193, 79, 0.55);
+      transform: scale(1.03);
+    }
+    .slot-ico { font-size: 22px; line-height: 1; }
+    .slot-val { font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .slot.jackpot .slot-val { color: var(--gold); }
+
+    .spin-go {
+      appearance: none;
+      border: 0;
+      border-radius: 15px;
+      background: var(--cta-vip);
+      color: var(--cta-vip-ink);
+      font: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      box-shadow: 0 10px 22px rgba(255, 145, 52, 0.34);
+    }
+    .spin-go:disabled { opacity: 0.6; cursor: wait; }
+    .spin-go strong { font-size: 17px; font-weight: 900; }
+    .spin-go span { font-size: 11.5px; font-weight: 800; opacity: 0.88; }
+
+    .wallet-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .wallet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .wallet-head h3 { margin: 0; font-size: 16px; font-weight: 900; }
+    .wallet-link {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .win-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 205px;
+      overflow-y: auto;
+    }
+    .win-empty {
+      padding: 16px 12px;
+      border-radius: 12px;
+      background: var(--tile);
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .win-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 11px;
+      background: var(--tile);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .win-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .win-meta strong { color: var(--gold); font-size: 13px; }
+    .win-code {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11.5px;
+      color: var(--accent);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .copy-mini {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Bottom Invite + Group Cards */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .contact-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 17px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .cc-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .cc-ico {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: var(--tile);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 21px;
+      flex: none;
+    }
+    .cc-title { margin: 0; font-size: 15px; font-weight: 900; }
+    .cc-sub { margin: 3px 0 0; font-size: 12px; color: var(--muted); font-weight: 700; }
+    .cc-btn {
+      appearance: none;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: var(--tile);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 9px 14px;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .cc-btn.primary { border: 0; background: var(--cta-main); color: var(--cta-main-ink); }
+
+    /* Modal (`light-dismiss-a-dialog`) */
+    dialog#dlg {
+      border: 1px solid rgba(51, 224, 176, 0.40);
+      border-radius: 22px;
+      background: var(--card);
+      color: var(--text);
+      padding: 24px 22px 20px;
+      max-width: 390px;
+      width: calc(100% - 32px);
+      text-align: center;
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.60);
+    }
+    dialog#dlg::backdrop {
+      background-color: rgba(5, 10, 18, 0.72);
+      backdrop-filter: blur(4px);
+    }
+    .dlg-title { margin: 0 0 8px; font-size: 19px; font-weight: 900; color: var(--gold); }
+    .dlg-sub { margin: 0 0 15px; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+    .qr-frame {
+      width: 196px;
+      height: 196px;
+      margin: 0 auto 14px;
+      border-radius: 16px;
+      background: #ffffff;
+      padding: 12px;
+      display: grid;
+      place-items: center;
+    }
+    .qr-frame.hidden, .code-box.hidden { display: none; }
+    .qr-frame img { width: 100%; height: 100%; display: block; object-fit: contain; image-rendering: pixelated; }
+    .code-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: var(--tile);
+      border: 1.5px dashed var(--accent);
+      margin-bottom: 14px;
+    }
+    .code-text {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--accent);
+      word-break: break-all;
+      text-align: left;
+    }
+    .dlg-actions {
+      display: flex;
+      gap: 10px;
+    }
+    .dlg-actions > * { flex: 1; text-align: center; text-decoration: none; }
+
+    @media (max-width: 780px) {
+      .auth-form { grid-template-columns: 1fr; }
+      .days-grid { grid-template-columns: repeat(4, 1fr); }
+      .main-grid, .bottom-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <main class="wrap">
+    <!-- Header -->
+    <header class="top">
+      <h1>📅 每日签到 &amp; 幸运抽奖</h1>
+      <div class="top-badges">
+        <span class="chip">当前积分<strong id="ptsVal">0 分</strong></span>
+        <span class="chip gold">连续打卡<strong id="streakVal">0 天</strong></span>
+        <button type="button" class="icon-btn" id="themeBtn">🌓</button>
+      </div>
+    </header>
+
+    <!-- Account Verification Card -->
+    <section class="auth-card" aria-label="账号验证绑定">
+      <form class="auth-form" id="authForm">
+        <input class="inp" type="email" id="inpEmail" placeholder="输入您的 ns998 注册邮箱" autocomplete="email" required>
+        <input class="inp" type="password" id="inpKey" placeholder="粘贴您在该账号下的任意有效 sk- 密钥" autocomplete="off" required>
+        <button type="submit" class="cta-btn" id="btnBind">验证开启签到</button>
+      </form>
+      <p class="auth-help" id="authHelp">🔒 仅用于云端核验本人身份与充值档位（密钥仅保存在您本地浏览器，未创建密钥可先去左侧「API 密钥」新建一个）。</p>
+
+      <div class="auth-bound hidden" id="authBound">
+        <div class="auth-status">
+          <span class="status-dot" id="authDot"></span>
+          <span id="boundEmail">—</span>
+          <span class="auth-tag" id="boundTier">核验中</span>
+        </div>
+        <button type="button" class="icon-btn" id="btnLogout">切换账号</button>
+      </div>
+    </section>
+
+    <!-- 7-Day Continuous Check-In -->
+    <section class="checkin-card" aria-label="7日连续签到">
+      <div class="sec-head">
+        <h2>✨ 7 日连续签到打卡</h2>
+        <span class="sec-sub">每日 00:00 刷新 · 满 50 积分免费抽 1 次真兑换码</span>
+      </div>
+      <div class="days-grid" id="daysGrid">
+        <div class="day-box" data-day="1"><span class="d-lbl">第 1 天</span><span class="d-ico">🪙</span><span class="d-pts">+10</span></div>
+        <div class="day-box" data-day="2"><span class="d-lbl">第 2 天</span><span class="d-ico">🪙</span><span class="d-pts">+10</span></div>
+        <div class="day-box" data-day="3"><span class="d-lbl">第 3 天</span><span class="d-ico">🪙</span><span class="d-pts">+10</span></div>
+        <div class="day-box" data-day="4"><span class="d-lbl">第 4 天</span><span class="d-ico">🪙</span><span class="d-pts">+10</span></div>
+        <div class="day-box" data-day="5"><span class="d-lbl">第 5 天</span><span class="d-ico">🪙</span><span class="d-pts">+10</span></div>
+        <div class="day-box" data-day="6"><span class="d-lbl">第 6 天</span><span class="d-ico">💎</span><span class="d-pts">+15</span></div>
+        <div class="day-box chest" data-day="7"><span class="d-lbl">第 7 天</span><span class="d-ico">🎁</span><span class="d-pts">+30 宝箱</span></div>
+      </div>
+      <div class="checkin-foot">
+        <span class="cf-hint" id="checkinHint">先在上方绑定您的 ns998 邮箱与密钥即可每日签到领积分！</span>
+        <button type="button" class="cta-btn" id="btnCheckin">立即签到 (+10 积分)</button>
+      </div>
+    </section>
+
+    <!-- 9-Grid Blind Box + My Redeem Codes Wallet -->
+    <div class="main-grid">
+      <section class="wheel-card" aria-label="幸运九宫格盲盒">
+        <div class="sec-head">
+          <h2>🎰 幸运九宫格 · 100% 必中真码</h2>
+          <span class="sec-sub" style="color:var(--gold);">累充满 ¥20 解锁 · 充越多大奖概率越高</span>
+        </div>
+        <div class="grid-9" id="grid9">
+          <div class="slot" data-i="0"><span class="slot-ico">💧</span><span class="slot-val">$0.20</span></div>
+          <div class="slot" data-i="1"><span class="slot-ico">🍀</span><span class="slot-val">$0.50</span></div>
+          <div class="slot" data-i="2"><span class="slot-ico">✨</span><span class="slot-val">$0.88</span></div>
+
+          <div class="slot jackpot" data-i="7"><span class="slot-ico">👑</span><span class="slot-val">$12.88</span></div>
+          <button type="button" class="spin-go" id="btnSpin">
+            <strong>开始抽奖</strong>
+            <span>50 积分 / 次</span>
+          </button>
+          <div class="slot" data-i="3"><span class="slot-ico">🎟️</span><span class="slot-val">+30 积分</span></div>
+
+          <div class="slot" data-i="6"><span class="slot-ico">🚀</span><span class="slot-val">+5 并发</span></div>
+          <div class="slot jackpot" data-i="5"><span class="slot-ico">🧧</span><span class="slot-val">$5.88</span></div>
+          <div class="slot" data-i="4"><span class="slot-ico">⚡</span><span class="slot-val">$1.88</span></div>
+        </div>
+      </section>
+
+      <aside class="wallet-card" aria-label="我的中奖兑换码">
+        <div>
+          <div class="wallet-head">
+            <h3>🎁 我的中奖兑换码</h3>
+            <a class="wallet-link" href="https://www.ns998.com/redeem" target="_top">去「兑换」入账 →</a>
+          </div>
+          <p style="margin:5px 0 10px;font-size:12px;color:var(--muted);font-weight:700;">抽中即发站内真兑换码，复制去左侧「兑换」粘贴秒到账</p>
+          <div class="win-list" id="winList">
+            <div class="win-empty">绑定账号并抽奖后，您的专属真兑换码会自动保存在这里</div>
+          </div>
+        </div>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.55;font-weight:700;">
+          📌 规则：每账号每日限签 1 次；账号累计实付充值满 ¥20 解锁盲盒开奖，满 ¥100 / ¥300 自动解锁更高金额大奖池！
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Invite + Official Group Cards -->
+    <section class="bottom-grid" aria-label="邀请返利与小鱼研习社">
+      <article class="contact-card">
+        <div class="cc-info">
+          <div class="cc-ico" aria-hidden="true">🤝</div>
+          <div>
+            <h3 class="cc-title">邀请好友 · 永久返 3% 余额</h3>
+            <p class="cc-sub">好友每次充值系统自动返现到账</p>
+          </div>
+        </div>
+        <a class="cc-btn" href="https://www.ns998.com/affiliate" target="_top">领邀请链接</a>
+      </article>
+
+      <article class="contact-card">
+        <div class="cc-info">
+          <div class="cc-ico" aria-hidden="true">👥</div>
+          <div>
+            <h3 class="cc-title">ns998 小鱼研习社</h3>
+            <p class="cc-sub">领 Codex/Cherry 一键工具包 · 充 ¥200+ 升 20 并发</p>
+          </div>
+        </div>
+        <button type="button" class="cc-btn primary" id="btnGroup">扫码进群</button>
+      </article>
+    </section>
+  </main>
+
+  <!-- Modal (`light-dismiss-a-dialog`) -->
+  <dialog id="dlg" closedby="any" aria-labelledby="dlgTitle">
+    <h3 class="dlg-title" id="dlgTitle">提示</h3>
+    <p class="dlg-sub" id="dlgSub"></p>
+    <div class="qr-frame hidden" id="qrBox">
+      <img src="./group-qr.png" alt="ns998 小鱼研习社入群二维码" width="172" height="172">
+    </div>
+    <div class="code-box hidden" id="codeBox">
+      <span class="code-text" id="codeText"></span>
+      <button type="button" class="copy-mini" id="btnCopyModal">复制</button>
+    </div>
+    <div class="dlg-actions">
+      <a class="cta-btn" id="dlgJumpLink" href="https://www.ns998.com/redeem" target="_top" style="display:none;padding:10px 14px;">去站内兑换 →</a>
+      <form method="dialog" style="margin:0;flex:1;">
+        <button type="submit" class="cta-btn" style="width:100%;padding:10px 14px;">知道了</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      const API_URL = 'https://vyrltjckoatsyeebfmvr.supabase.co/functions/v1/welfare-api';
+      const $ = (id) => document.getElementById(id);
+
+      // 1. Theme Toggle (`dark-mode-toggle`)
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      $('themeBtn').addEventListener('click', () => {
+        const sysDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        let saved = null;
+        try { saved = localStorage.getItem('ns998-welfare-scheme'); } catch {}
+        const curDark = saved ? saved === 'dark' : sysDark;
+        const next = curDark ? 'light' : 'dark';
+        const sys = sysDark ? 'dark' : 'light';
+        if (next === sys) {
+          try { localStorage.removeItem('ns998-welfare-scheme'); } catch {}
+          meta.content = 'light dark';
+        } else {
+          try { localStorage.setItem('ns998-welfare-scheme', next); } catch {}
+          meta.content = next;
+        }
+      });
+
+      // 2. Dialog Light-Dismiss (`light-dismiss-a-dialog`)
+      const dlg = $('dlg');
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        dlg.addEventListener('click', (e) => {
+          if (e.target !== dlg) return;
+          const r = dlg.getBoundingClientRect();
+          const inside = r.top <= e.clientY && e.clientY <= r.top + r.height &&
+                         r.left <= e.clientX && e.clientX <= r.left + r.width;
+          if (!inside) dlg.close();
+        });
+      }
+
+      function openModal({ title, sub, showQr = false, code = '', jumpUrl = '', jumpText = '' }) {
+        $('dlgTitle').textContent = title;
+        $('dlgSub').textContent = sub;
+        $('qrBox').classList.toggle('hidden', !showQr);
+        $('codeBox').classList.toggle('hidden', !code);
+        $('codeText').textContent = code || '';
+        $('btnCopyModal').textContent = '复制';
+        const jl = $('dlgJumpLink');
+        if (jumpUrl) {
+          jl.href = jumpUrl;
+          jl.textContent = jumpText || '立即前往 →';
+          jl.style.display = 'inline-block';
+        } else {
+          jl.style.display = 'none';
+        }
+        dlg.showModal();
+      }
+
+      $('btnCopyModal').addEventListener('click', async () => {
+        const c = $('codeText').textContent;
+        if (!c) return;
+        try {
+          await navigator.clipboard.writeText(c);
+          $('btnCopyModal').textContent = '已复制 ✓';
+        } catch {
+          $('btnCopyModal').textContent = '请手动复制';
+        }
+      });
+
+      $('btnGroup').addEventListener('click', () => {
+        openModal({
+          title: '👥 加入 ns998 小鱼研习社',
+          sub: '微信扫码进群：免费领 Codex / Cherry 一键配置工具包、充 ¥200+ 找群主 @小鱼七七 免费升级 20 并发、售后秒回！',
+          showQr: true
+        });
+      });
+
+      // 3. Sound & Confetti
+      let actx = null;
+      function tone(f, d = 0.06, v = 0.05) {
+        try {
+          actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+          const o = actx.createOscillator(), g = actx.createGain();
+          o.frequency.value = f;
+          g.gain.setValueAtTime(v, actx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d);
+          o.connect(g); g.connect(actx.destination);
+          o.start(); o.stop(actx.currentTime + d);
+        } catch {}
+      }
+      function ding() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.14, 0.07), i * 80)); }
+
+      const cvs = $('confetti'), ctx = cvs.getContext('2d');
+      let ps = [];
+      function burst() {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        cvs.width = window.innerWidth; cvs.height = window.innerHeight;
+        const cols = ['#33e0b0', '#ffc14f', '#ff6b6b', '#5cb8ff'];
+        for (let i = 0; i < 65; i++) {
+          ps.push({ x: cvs.width * 0.5 + (Math.random() - 0.5) * 160, y: cvs.height * 0.42, vx: (Math.random() - 0.5) * 11, vy: -Math.random() * 10 - 3, s: Math.random() * 6 + 4, c: cols[i % cols.length], life: 70 });
+        }
+        requestAnimationFrame(draw);
+      }
+      function draw() {
+        ctx.clearRect(0, 0, cvs.width, cvs.height);
+        ps = ps.filter(p => p.life > 0);
+        for (const p of ps) { p.x += p.vx; p.y += p.vy; p.vy += 0.28; p.life--; ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.s, p.s * 0.7); }
+        if (ps.length) requestAnimationFrame(draw);
+      }
+
+      // 4. Live Cloud State & API Client
+      let creds = null;
+      let userState = { points: 0, streak: 0, checked_in_today: false, recharged_cny: 0, unlocked_spin: false, history: [] };
+
+      function maskEmail(em) {
+        const parts = String(em || '').split('@');
+        if (parts.length !== 2) return em;
+        const name = parts[0];
+        const head = name.slice(0, Math.min(3, name.length));
+        return `${head}***@${parts[1]}`;
+      }
+
+      async function callApi(action, email, api_key) {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, email, api_key })
+        });
+        const data = await res.json();
+        return { status: res.status, data };
+      }
+
+      function renderState() {
+        $('ptsVal').textContent = `${userState.points || 0} 分`;
+        $('streakVal').textContent = `${userState.streak || 0} 天`;
+
+        // Days 1..7
+        document.querySelectorAll('#daysGrid .day-box').forEach((box) => {
+          const d = Number(box.getAttribute('data-day'));
+          const done = d <= (userState.streak || 0);
+          box.classList.toggle('done', done);
+          const ico = box.querySelector('.d-ico');
+          if (done) ico.textContent = '✅';
+          else ico.textContent = d === 7 ? '🎁' : (d === 6 ? '💎' : '🪙');
+        });
+
+        if (!creds) {
+          $('authForm').classList.remove('hidden');
+          $('authHelp').style.display = 'block';
+          $('authBound').classList.add('hidden');
+          $('btnCheckin').disabled = false;
+          $('btnCheckin').textContent = '立即签到 (+10 积分)';
+          $('checkinHint').textContent = '先在上方绑定您的 ns998 邮箱与密钥即可每日签到领积分！';
+          return;
+        }
+
+        $('authForm').classList.add('hidden');
+        $('authHelp').style.display = 'none';
+        $('authBound').classList.remove('hidden');
+        $('boundEmail').textContent = `已绑定：${maskEmail(creds.email)}`;
+
+        const cny = Number(userState.recharged_cny || 0);
+        if (cny >= 300) {
+          $('authDot').classList.remove('warn');
+          $('boundTier').className = 'auth-tag';
+          $('boundTier').textContent = '👑 VIP 大户档 · 已解锁 $12.88 全奖池';
+        } else if (cny >= 100) {
+          $('authDot').classList.remove('warn');
+          $('boundTier').className = 'auth-tag';
+          $('boundTier').textContent = '🔥 百元尊享档 · 已解锁 $5.88 大奖池';
+        } else if (cny >= 20) {
+          $('authDot').classList.remove('warn');
+          $('boundTier').className = 'auth-tag';
+          $('boundTier').textContent = '✅ 已激活抽奖资格';
+        } else {
+          $('authDot').classList.add('warn');
+          $('boundTier').className = 'auth-tag warn';
+          $('boundTier').textContent = '🔒 累充满 ¥20 解锁开奖';
+        }
+
+        if (userState.checked_in_today) {
+          $('btnCheckin').disabled = true;
+          $('btnCheckin').textContent = '✓ 今日已打卡';
+        } else {
+          const nextDay = ((userState.streak || 0) % 7) + 1;
+          const nextPts = nextDay === 7 ? 30 : (nextDay === 6 ? 15 : 10);
+          $('btnCheckin').disabled = false;
+          $('btnCheckin').textContent = `立即签到 (+${nextPts} 积分)`;
+        }
+
+        const pts = userState.points || 0;
+        $('checkinHint').innerHTML = pts >= 50
+          ? `当前已有 <strong>${pts} 积分</strong>，可在下方免费抽 <strong>${Math.floor(pts / 50)} 次</strong>！`
+          : `当前 <strong>${pts} 积分</strong>，再攒 <strong>${50 - pts} 积分</strong> 即可免费抽 1 次真兑换码！`;
+
+        // Render history wallet
+        const list = $('winList');
+        list.textContent = '';
+        const hist = Array.isArray(userState.history) ? userState.history : [];
+        if (!hist.length) {
+          const emp = document.createElement('div');
+          emp.className = 'win-empty';
+          emp.textContent = '暂无中奖记录，攒满 50 积分即可在左侧开抽真兑换码！';
+          list.appendChild(emp);
+        } else {
+          hist.forEach((h) => {
+            const row = document.createElement('div');
+            row.className = 'win-item';
+            const meta = document.createElement('div');
+            meta.className = 'win-meta';
+            const title = document.createElement('strong');
+            title.textContent = `${h.prize_label} · ${h.time_str || ''}`;
+            const codeSpan = document.createElement('span');
+            codeSpan.className = 'win-code';
+            codeSpan.textContent = h.redeem_code ? h.redeem_code : '积分已自动返还入账';
+            meta.append(title, codeSpan);
+            row.appendChild(meta);
+
+            if (h.redeem_code) {
+              const cbtn = document.createElement('button');
+              cbtn.type = 'button';
+              cbtn.className = 'copy-mini';
+              cbtn.textContent = '复制';
+              cbtn.addEventListener('click', async () => {
+                try {
+                  await navigator.clipboard.writeText(h.redeem_code);
+                  cbtn.textContent = '已复制 ✓';
+                } catch {}
+              });
+              row.appendChild(cbtn);
+            }
+            list.appendChild(row);
+          });
+        }
+      }
+
+      async function loadFullState(email, api_key, silent = false) {
+        $('btnBind').disabled = true;
+        $('btnBind').textContent = '验证中...';
+        try {
+          const { data } = await callApi('state', email, api_key);
+          if (!data?.ok) {
+            if (!silent) openModal({ title: '⚠️ 账号验证未通过', sub: data?.message || '请检查注册邮箱与 sk- 密钥是否匹配！' });
+            return false;
+          }
+          creds = { email: email.trim().toLowerCase(), api_key: api_key.trim() };
+          try { localStorage.setItem('ns998-welfare-creds', JSON.stringify(creds)); } catch {}
+          userState = data;
+          renderState();
+          return true;
+        } catch {
+          if (!silent) openModal({ title: '网络繁忙', sub: '连接福利中心云端超时，请稍后重试。' });
+          return false;
+        } finally {
+          $('btnBind').disabled = false;
+          $('btnBind').textContent = '验证开启签到';
+        }
+      }
+
+      $('authForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await loadFullState($('inpEmail').value, $('inpKey').value, false);
+      });
+
+      $('btnLogout').addEventListener('click', () => {
+        creds = null;
+        try { localStorage.removeItem('ns998-welfare-creds'); } catch {}
+        userState = { points: 0, streak: 0, checked_in_today: false, recharged_cny: 0, unlocked_spin: false, history: [] };
+        $('inpKey').value = '';
+        renderState();
+      });
+
+      // 5. Daily Check-In Click
+      $('btnCheckin').addEventListener('click', async () => {
+        if (!creds) {
+          $('inpEmail').focus();
+          openModal({ title: '🔗 请先绑定您的 ns998 账号', sub: '在页面顶部输入您的注册邮箱和任意一个有效的 sk- 密钥，即可开启每日签到攒积分！' });
+          return;
+        }
+        $('btnCheckin').disabled = true;
+        $('btnCheckin').textContent = '打卡中...';
+        try {
+          const { data } = await callApi('checkin', creds.email, creds.api_key);
+          if (!data?.ok) {
+            openModal({ title: '提示', sub: data?.message || '今日已打卡过啦！' });
+            await loadFullState(creds.email, creds.api_key, true);
+            return;
+          }
+          ding(); burst();
+          await loadFullState(creds.email, creds.api_key, true);
+          openModal({
+            title: `✨ 打卡成功 (+${data.added_points} 积分)`,
+            sub: `已连续签到 ${data.streak} 天，当前共 ${data.points} 积分！满 50 积分即可抽 1 次真兑换码。`
+          });
+        } catch {
+          $('btnCheckin').disabled = false;
+          $('btnCheckin').textContent = '立即签到';
+          openModal({ title: '网络繁忙', sub: '签到请求超时，请稍后再试。' });
+        }
+      });
+
+      // 6. Blind-Box Spin Click (100% Server-Authoritative)
+      let spinning = false;
+      $('btnSpin').addEventListener('click', async () => {
+        if (spinning) return;
+        if (!creds) {
+          $('inpEmail').focus();
+          openModal({ title: '🔗 请先绑定您的 ns998 账号', sub: '绑定注册邮箱与 sk- 密钥后即可用签到积分抽真兑换码！' });
+          return;
+        }
+
+        spinning = true;
+        $('btnSpin').disabled = true;
+        let result = null;
+        try {
+          const { data } = await callApi('spin', creds.email, creds.api_key);
+          result = data;
+        } catch {
+          spinning = false;
+          $('btnSpin').disabled = false;
+          openModal({ title: '网络繁忙', sub: '抽奖服务响应超时，本次未扣积分，请重试！' });
+          return;
+        }
+
+        if (!result?.ok) {
+          spinning = false;
+          $('btnSpin').disabled = false;
+          if (result?.error_code === 'NEED_RECHARGE_20' || result?.error_code === 'USER_CAP_REACHED') {
+            openModal({
+              title: '🔒 解锁更高福利奖池',
+              sub: result.message,
+              jumpUrl: 'https://www.ns998.com/purchase',
+              jumpText: '去充值激活 →'
+            });
+          } else {
+            openModal({ title: '提示', sub: result?.message || '暂无法抽奖' });
+          }
+          return;
+        }
+
+        // Animate wheel landing strictly on server-chosen `result.slot_idx`
+        const targetIdx = Number(result.slot_idx) || 0;
+        const hops = 24 + targetIdx;
+        let step = 0;
+        function tick() {
+          document.querySelectorAll('#grid9 .slot').forEach(el => el.classList.remove('lit'));
+          const idx = step % 8;
+          const el = document.querySelector(`#grid9 .slot[data-i="${idx}"]`);
+          if (el) el.classList.add('lit');
+          tone(360 + idx * 44, 0.04, 0.04);
+          if (step >= hops) {
+            spinning = false;
+            $('btnSpin').disabled = false;
+            ding(); burst();
+            loadFullState(creds.email, creds.api_key, true);
+            if (result.redeem_code) {
+              openModal({
+                title: `🎉 恭喜抽中「${result.prize_label}」！`,
+                sub: '您的专属单次真兑换码已生成（同时已保存在右侧卡包中），复制后前往网站左侧「兑换」粘贴即可秒到账！',
+                code: result.redeem_code,
+                jumpUrl: 'https://www.ns998.com/redeem',
+                jumpText: '去站内兑换 →'
+              });
+            } else {
+              openModal({
+                title: `🎟️ 抽中「${result.prize_label}」！`,
+                sub: `30 积分已自动返还至您的签到账户，当前剩余 ${result.points} 积分！`
+              });
+            }
+            return;
+          }
+          step++;
+          setTimeout(tick, step < 16 ? 55 : 55 + (step - 15) * 26);
+        }
+        tick();
+      });
+
+      // Auto-restore saved credentials from localStorage on boot
+      try {
+        const saved = JSON.parse(localStorage.getItem('ns998-welfare-creds') || 'null');
+        if (saved?.email && saved?.api_key) {
+          $('inpEmail').value = saved.email;
+          $('inpKey').value = saved.api_key;
+          loadFullState(saved.email, saved.api_key, true);
+        }
+      } catch {}
+      renderState();
+    })();
+  </script>
+</body>
+</html>
