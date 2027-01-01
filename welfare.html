@@ -667,14 +667,15 @@
       </div>
     </header>
 
-    <!-- Account Verification Card -->
-    <section class="auth-card" aria-label="账号验证绑定">
-      <form class="auth-form" id="authForm">
-        <input class="inp" type="email" id="inpEmail" placeholder="输入您的 ns998 注册邮箱" autocomplete="email" required>
-        <input class="inp" type="password" id="inpKey" placeholder="粘贴您在该账号下的任意有效 sk- 密钥" autocomplete="off" required>
-        <button type="submit" class="cta-btn" id="btnBind">验证开启签到</button>
-      </form>
-      <p class="auth-help" id="authHelp">🔒 仅用于云端核验本人身份与充值档位（密钥仅保存在您本地浏览器，未创建密钥可先去左侧「API 密钥」新建一个）。</p>
+    <!-- Account Security Status Card (Zero-Input Anti-Spam Session Bar) -->
+    <section class="auth-card" aria-label="站内安全登录状态">
+      <div class="auth-bound" id="authUnbound">
+        <div class="auth-status">
+          <span class="status-dot warn"></span>
+          <span style="font-size:13px;">🔒 防黑客防刷保护已开启：请登录主站后在左侧菜单点击「每日签到 &amp; 抽奖」参与，抽中直接秒到账！</span>
+        </div>
+        <a class="cta-btn" href="https://www.ns998.com/custom/92e345d380aac39d" target="_top" style="text-decoration:none;padding:8px 16px;font-size:12.5px;">前往站内参与 →</a>
+      </div>
 
       <div class="auth-bound hidden" id="authBound">
         <div class="auth-status">
@@ -682,7 +683,7 @@
           <span id="boundEmail">—</span>
           <span class="auth-tag" id="boundTier">核验中</span>
         </div>
-        <button type="button" class="icon-btn" id="btnLogout">切换账号</button>
+        <span class="chip" style="font-size:11.5px;padding:4px 11px;">⚡ 中奖直接秒到账余额</span>
       </div>
     </section>
 
@@ -690,7 +691,7 @@
     <section class="checkin-card" aria-label="7日连续签到">
       <div class="sec-head">
         <h2>✨ 7 日连续签到打卡</h2>
-        <span class="sec-sub">每日 00:00 刷新 · 满 50 积分免费抽 1 次真兑换码</span>
+        <span class="sec-sub">每日 00:00 刷新 · 满 50 积分免费抽 1 次，奖金直接秒到账</span>
       </div>
       <div class="days-grid" id="daysGrid">
         <div class="day-box" data-day="1"><span class="d-lbl">第 1 天</span><span class="d-ico">🪙</span><span class="d-pts">+10</span></div>
@@ -702,16 +703,16 @@
         <div class="day-box chest" data-day="7"><span class="d-lbl">第 7 天</span><span class="d-ico">🎁</span><span class="d-pts">+30 宝箱</span></div>
       </div>
       <div class="checkin-foot">
-        <span class="cf-hint" id="checkinHint">先在上方绑定您的 ns998 邮箱与密钥即可每日签到领积分！</span>
+        <span class="cf-hint" id="checkinHint">站内登录自动识别身份，每日签到攒积分抽现金余额！</span>
         <button type="button" class="cta-btn" id="btnCheckin">立即签到 (+10 积分)</button>
       </div>
     </section>
 
-    <!-- 9-Grid Blind Box + My Redeem Codes Wallet -->
+    <!-- 9-Grid Blind Box + Direct Credit History & Live Ticker -->
     <div class="main-grid">
       <section class="wheel-card" aria-label="幸运九宫格盲盒">
         <div class="sec-head">
-          <h2>🎰 幸运九宫格 · 100% 必中真码</h2>
+          <h2>🎰 幸运九宫格 · 抽中直接秒到账</h2>
           <span class="sec-sub" style="color:var(--gold);">累充满 ¥20 解锁 · 充越多大奖概率越高</span>
         </div>
         <div class="grid-9" id="grid9">
@@ -732,15 +733,15 @@
         </div>
       </section>
 
-      <aside class="wallet-card" aria-label="我的中奖兑换码与实时播报">
+      <aside class="wallet-card" aria-label="我的中奖到账记录与实时播报">
         <div>
           <div class="wallet-head">
-            <h3>🎁 我的中奖兑换码</h3>
-            <a class="wallet-link" href="https://www.ns998.com/redeem" target="_top">去「兑换」入账 →</a>
+            <h3>🎁 我的中奖到账记录</h3>
+            <a class="wallet-link" href="https://www.ns998.com/purchase" target="_top">查看余额 →</a>
           </div>
-          <p style="margin:4px 0 8px;font-size:11.5px;color:var(--muted);font-weight:700;">抽中即发站内真兑换码，复制去左侧「兑换」粘贴秒到账</p>
+          <p style="margin:4px 0 8px;font-size:11.5px;color:var(--muted);font-weight:700;">抽中奖金或并发自动秒入账您的账户，无需手动兑换</p>
           <div class="win-list" id="winList">
-            <div class="win-empty">暂无个人中奖记录，满 50 积分即可开抽真兑换码！</div>
+            <div class="win-empty">暂无个人中奖记录，满 50 积分即可开抽，奖金直接秒到账！</div>
           </div>
         </div>
 
@@ -952,20 +953,17 @@
         });
 
         if (!creds) {
-          $('authForm').classList.remove('hidden');
-          $('authHelp').style.display = 'block';
+          $('authUnbound').classList.remove('hidden');
           $('authBound').classList.add('hidden');
           $('btnCheckin').disabled = false;
           $('btnCheckin').textContent = '立即签到 (+10 积分)';
-          $('checkinHint').textContent = '先在上方绑定您的 ns998 邮箱与密钥即可每日签到领积分！';
+          $('checkinHint').textContent = '请在 ns998 站内左侧菜单打开本页，自动识别账号每日签到领积分！';
           return;
         }
 
-        $('authForm').classList.add('hidden');
-        $('authHelp').style.display = 'none';
+        $('authUnbound').classList.add('hidden');
         $('authBound').classList.remove('hidden');
         $('boundEmail').textContent = `当前账号：${maskEmail(creds.email || userState.email || '已登录会员')}`;
-        $('btnLogout').style.display = creds.token ? 'none' : '';
 
         const cny = Number(userState.recharged_cny || 0);
         if (cny >= 300) {
@@ -998,17 +996,17 @@
 
         const pts = userState.points || 0;
         $('checkinHint').innerHTML = pts >= 50
-          ? `当前已有 <strong>${pts} 积分</strong>，可在下方免费抽 <strong>${Math.floor(pts / 50)} 次</strong>！`
-          : `当前 <strong>${pts} 积分</strong>，再攒 <strong>${50 - pts} 积分</strong> 即可免费抽 1 次真兑换码！`;
+          ? `当前已有 <strong>${pts} 积分</strong>，可在下方免费抽 <strong>${Math.floor(pts / 50)} 次</strong>（抽中直接秒到账）！`
+          : `当前 <strong>${pts} 积分</strong>，再攒 <strong>${50 - pts} 积分</strong> 即可免费抽 1 次（奖金直接秒到账）！`;
 
-        // Render history wallet
+        // Render direct-credit win history
         const list = $('winList');
         list.textContent = '';
         const hist = Array.isArray(userState.history) ? userState.history : [];
         if (!hist.length) {
           const emp = document.createElement('div');
           emp.className = 'win-empty';
-          emp.textContent = '暂无个人中奖记录，满 50 积分即可开抽真兑换码！';
+          emp.textContent = '暂无个人中奖记录，满 50 积分即可开抽，奖金直接秒到账！';
           list.appendChild(emp);
         } else {
           hist.forEach((h) => {
@@ -1018,75 +1016,42 @@
             meta.className = 'win-meta';
             const title = document.createElement('strong');
             title.textContent = `${h.prize_label} · ${h.time_str || ''}`;
-            const codeSpan = document.createElement('span');
-            codeSpan.className = 'win-code';
-            codeSpan.textContent = h.redeem_code ? h.redeem_code : '积分已自动返还入账';
-            meta.append(title, codeSpan);
+            const statusSpan = document.createElement('span');
+            statusSpan.className = 'win-code';
+            statusSpan.textContent = h.direct_credited ? '✅ 已直接秒入账您的账户' : '✅ 积分已自动返还入账';
+            meta.append(title, statusSpan);
             row.appendChild(meta);
-
-            if (h.redeem_code) {
-              const cbtn = document.createElement('button');
-              cbtn.type = 'button';
-              cbtn.className = 'copy-mini';
-              cbtn.textContent = '复制';
-              cbtn.addEventListener('click', async () => {
-                try {
-                  await navigator.clipboard.writeText(h.redeem_code);
-                  cbtn.textContent = '已复制 ✓';
-                } catch {}
-              });
-              row.appendChild(cbtn);
-            }
             list.appendChild(row);
           });
         }
       }
 
       async function loadFullState(authObj, silent = false) {
-        $('btnBind').disabled = true;
-        $('btnBind').textContent = '验证中...';
         try {
           const { data } = await callApi('state', authObj);
           if (!data?.ok) {
-            if (!silent) openModal({ title: '⚠️ 账号验证未通过', sub: data?.message || '请检查注册邮箱与 sk- 密钥是否匹配！' });
+            if (!silent) openModal({ title: '⚠️ 登录状态核验未通过', sub: data?.message || '请在 ns998 站内刷新网页后重试！' });
             return false;
           }
-          if (authObj.token) {
-            creds = { token: authObj.token, email: data.email || '' };
-          } else {
-            creds = { email: authObj.email.trim().toLowerCase(), api_key: authObj.api_key.trim() };
-            try { localStorage.setItem('ns998-welfare-creds', JSON.stringify(creds)); } catch {}
-          }
+          creds = { token: authObj.token, email: data.email || '' };
           userState = data;
           renderState();
           return true;
         } catch {
           if (!silent) openModal({ title: '网络繁忙', sub: '连接福利中心云端超时，请稍后重试。' });
           return false;
-        } finally {
-          $('btnBind').disabled = false;
-          $('btnBind').textContent = '验证开启签到';
         }
       }
-
-      $('authForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        await loadFullState({ email: $('inpEmail').value, api_key: $('inpKey').value }, false);
-      });
-
-      $('btnLogout').addEventListener('click', () => {
-        creds = null;
-        try { localStorage.removeItem('ns998-welfare-creds'); } catch {}
-        userState = { points: 0, streak: 0, checked_in_today: false, recharged_cny: 0, unlocked_spin: false, history: [] };
-        $('inpKey').value = '';
-        renderState();
-      });
 
       // 5. Daily Check-In Click
       $('btnCheckin').addEventListener('click', async () => {
         if (!creds) {
-          $('inpEmail').focus();
-          openModal({ title: '🔗 请先绑定您的 ns998 账号', sub: '在页面顶部输入您的注册邮箱和任意一个有效的 sk- 密钥，即可开启每日签到攒积分！' });
+          openModal({
+            title: '🔒 请在站内菜单打开参与',
+            sub: '为防止外部黑客脚本刷接口，请登录 ns998.com 后在左侧菜单点击「每日签到 & 抽奖」参与，抽中直接秒到账！',
+            jumpUrl: 'https://www.ns998.com/custom/92e345d380aac39d',
+            jumpText: '前往站内 →'
+          });
           return;
         }
         $('btnCheckin').disabled = true;
@@ -1102,7 +1067,7 @@
           await loadFullState(creds, true);
           openModal({
             title: `✨ 打卡成功 (+${data.added_points} 积分)`,
-            sub: `已连续签到 ${data.streak} 天，当前共 ${data.points} 积分！满 50 积分即可抽 1 次真兑换码。`
+            sub: `已连续签到 ${data.streak} 天，当前共 ${data.points} 积分！满 50 积分即可免费抽奖，抽中直接秒入账您的账户！`
           });
         } catch {
           $('btnCheckin').disabled = false;
@@ -1111,13 +1076,17 @@
         }
       });
 
-      // 6. Blind-Box Spin Click (100% Server-Authoritative)
+      // 6. Blind-Box Spin Click (100% Server-Authoritative & Direct Auto-Credit)
       let spinning = false;
       $('btnSpin').addEventListener('click', async () => {
         if (spinning) return;
         if (!creds) {
-          $('inpEmail').focus();
-          openModal({ title: '🔗 请先绑定您的 ns998 账号', sub: '绑定注册邮箱与 sk- 密钥后即可用签到积分抽真兑换码！' });
+          openModal({
+            title: '🔒 请在站内菜单打开参与',
+            sub: '为防止外部黑客脚本刷接口，请登录 ns998.com 后在左侧菜单点击「每日签到 & 抽奖」参与，抽中直接秒到账！',
+            jumpUrl: 'https://www.ns998.com/custom/92e345d380aac39d',
+            jumpText: '前往站内 →'
+          });
           return;
         }
 
@@ -1166,13 +1135,10 @@
             ding(); burst();
             prependTickerWin(maskEmail(creds.email || userState.email || '欧皇会员'), result.prize_label);
             loadFullState(creds, true);
-            if (result.redeem_code) {
+            if (result.direct_credited) {
               openModal({
                 title: `🎉 恭喜抽中「${result.prize_label}」！`,
-                sub: '您的专属单次真兑换码已生成（同时已保存在右侧卡包中），复制后前往网站左侧「兑换」粘贴即可秒到账！',
-                code: result.redeem_code,
-                jumpUrl: 'https://www.ns998.com/redeem',
-                jumpText: '去站内兑换 →'
+                sub: '奖励已自动秒加进您的 ns998 账户余额 / 并发额度，无需复制兑换码（刷新网页右上角即可查看最新余额）！'
               });
             } else {
               openModal({
@@ -1192,7 +1158,7 @@
       const feedItems = [
         { u: '505***@qq.com', p: '抽中 $5.88 暴击金', t: '刚刚', vip: true },
         { u: '327***@qq.com', p: '抽中 $0.50 好运金', t: '1分钟前', vip: false },
-        { u: 'wan***@163.com', p: '抽中 +5 并发特权码', t: '3分钟前', vip: true },
+        { u: 'wan***@163.com', p: '抽中 +5 并发特权', t: '3分钟前', vip: true },
         { u: '863***@qq.com', p: '抽中 $0.88 发财金', t: '5分钟前', vip: false },
         { u: '176***@163.com', p: '抽中 $1.88 一路发', t: '8分钟前', vip: true },
         { u: '127***@qq.com', p: '抽中 $0.20 体验金', t: '11分钟前', vip: false },
@@ -1201,7 +1167,7 @@
         { u: '146***@qq.com', p: '抽中 $0.50 好运金', t: '23分钟前', vip: false },
         { u: 'chen***@gmail.com', p: '抽中 $1.88 一路发', t: '28分钟前', vip: true },
         { u: '308***@qq.com', p: '抽中 $0.50 好运金', t: '34分钟前', vip: false },
-        { u: 'liu***@126.com', p: '抽中 +5 并发特权码', t: '41分钟前', vip: true },
+        { u: 'liu***@126.com', p: '抽中 +5 并发特权', t: '41分钟前', vip: true },
         { u: '125***@qq.com', p: '抽中 $0.88 发财金', t: '47分钟前', vip: false },
         { u: 'zho***@qq.com', p: '抽中 $5.88 暴击金', t: '55分钟前', vip: true }
       ];
@@ -1248,28 +1214,17 @@
 
       renderTicker();
 
-      // Auto-login immediately from Sub2API embedded `?token=`, or fall back to localStorage
+      // Auto-login strictly from Sub2API embedded signed `?token=`
       if (embeddedToken) {
-        $('authForm').classList.add('hidden');
-        $('authHelp').style.display = 'none';
+        $('authUnbound').classList.add('hidden');
         $('authBound').classList.remove('hidden');
         $('boundEmail').textContent = '正在同步站内登录状态...';
         loadFullState({ token: embeddedToken }, true).then((ok) => {
           if (!ok) {
             $('authBound').classList.add('hidden');
-            $('authForm').classList.remove('hidden');
-            $('authHelp').style.display = 'block';
+            $('authUnbound').classList.remove('hidden');
           }
         });
-      } else {
-        try {
-          const saved = JSON.parse(localStorage.getItem('ns998-welfare-creds') || 'null');
-          if (saved?.email && saved?.api_key) {
-            $('inpEmail').value = saved.email;
-            $('inpKey').value = saved.api_key;
-            loadFullState({ email: saved.email, api_key: saved.api_key }, true);
-          }
-        } catch {}
       }
       renderState();
     })();
