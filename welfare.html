@@ -396,16 +396,16 @@
     .win-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      max-height: 205px;
+      gap: 7px;
+      max-height: 112px;
       overflow-y: auto;
     }
     .win-empty {
-      padding: 16px 12px;
-      border-radius: 12px;
+      padding: 10px 12px;
+      border-radius: 11px;
       background: var(--tile);
       text-align: center;
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--muted);
       font-weight: 700;
     }
@@ -442,6 +442,107 @@
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
+    }
+
+    /* Live Rolling Winner Ticker */
+    .ticker-sec {
+      border-top: 1px solid var(--border);
+      padding-top: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ticker-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ticker-title {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      flex: none;
+    }
+    .ticker-pause-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--tile);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .ticker-viewport {
+      height: 144px;
+      overflow: hidden;
+      mask-image: linear-gradient(transparent, black 11%, black 89%, transparent);
+      @media (prefers-reduced-motion: reduce) {
+        overflow-y: auto;
+        mask-image: none;
+      }
+    }
+    @keyframes tickerScroll {
+      from { translate: 0 0; }
+      to { translate: 0 -50%; }
+    }
+    .ticker-track {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: tickerScroll 28s linear infinite;
+      }
+    }
+    .ticker-viewport.paused .ticker-track,
+    .ticker-viewport:hover .ticker-track,
+    .ticker-viewport:focus-within .ticker-track {
+      animation-play-state: paused;
+    }
+    .ticker-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: var(--tile);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .ticker-user {
+      min-inline-size: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--muted);
+    }
+    .ticker-user b {
+      color: var(--text);
+      font-weight: 800;
+      margin-right: 5px;
+    }
+    .ticker-prize {
+      flex: none;
+      white-space: nowrap;
+      color: var(--accent);
+      font-weight: 900;
+    }
+    .ticker-prize.vip {
+      color: var(--gold);
     }
 
     /* Bottom Invite + Group Cards */
@@ -631,19 +732,30 @@
         </div>
       </section>
 
-      <aside class="wallet-card" aria-label="我的中奖兑换码">
+      <aside class="wallet-card" aria-label="我的中奖兑换码与实时播报">
         <div>
           <div class="wallet-head">
             <h3>🎁 我的中奖兑换码</h3>
             <a class="wallet-link" href="https://www.ns998.com/redeem" target="_top">去「兑换」入账 →</a>
           </div>
-          <p style="margin:5px 0 10px;font-size:12px;color:var(--muted);font-weight:700;">抽中即发站内真兑换码，复制去左侧「兑换」粘贴秒到账</p>
+          <p style="margin:4px 0 8px;font-size:11.5px;color:var(--muted);font-weight:700;">抽中即发站内真兑换码，复制去左侧「兑换」粘贴秒到账</p>
           <div class="win-list" id="winList">
-            <div class="win-empty">绑定账号并抽奖后，您的专属真兑换码会自动保存在这里</div>
+            <div class="win-empty">暂无个人中奖记录，满 50 积分即可开抽真兑换码！</div>
           </div>
         </div>
-        <div style="font-size:11.5px;color:var(--muted);line-height:1.55;font-weight:700;">
-          📌 规则：每账号每日限签 1 次；账号累计实付充值满 ¥20 解锁盲盒开奖，满 ¥100 / ¥300 自动解锁更高金额大奖池！
+
+        <div class="ticker-sec" aria-label="实时欧皇中奖播报">
+          <div class="ticker-head">
+            <h4 class="ticker-title"><span class="live-dot" aria-hidden="true"></span>📢 实时欧皇播报</h4>
+            <button type="button" class="ticker-pause-btn" id="btnTickerToggle">暂停</button>
+          </div>
+          <div class="ticker-viewport" id="tickerViewport">
+            <div class="ticker-track" id="tickerTrack"></div>
+          </div>
+        </div>
+
+        <div style="font-size:11px;color:var(--muted);line-height:1.45;font-weight:700;">
+          📌 规则：每日限签 1 次；实付累充满 ¥20 解锁抽奖，满 ¥100 / ¥300 自动解锁高额大奖池！
         </div>
       </aside>
     </div>
@@ -896,7 +1008,7 @@
         if (!hist.length) {
           const emp = document.createElement('div');
           emp.className = 'win-empty';
-          emp.textContent = '暂无中奖记录，攒满 50 积分即可在左侧开抽真兑换码！';
+          emp.textContent = '暂无个人中奖记录，满 50 积分即可开抽真兑换码！';
           list.appendChild(emp);
         } else {
           hist.forEach((h) => {
@@ -1052,6 +1164,7 @@
             spinning = false;
             $('btnSpin').disabled = false;
             ding(); burst();
+            prependTickerWin(maskEmail(creds.email || userState.email || '欧皇会员'), result.prize_label);
             loadFullState(creds, true);
             if (result.redeem_code) {
               openModal({
@@ -1074,6 +1187,66 @@
         }
         tick();
       });
+
+      // 7. Rolling Winner Ticker (compositor translate + pause toggle)
+      const feedItems = [
+        { u: '505***@qq.com', p: '抽中 $5.88 暴击金', t: '刚刚', vip: true },
+        { u: '327***@qq.com', p: '抽中 $0.50 好运金', t: '1分钟前', vip: false },
+        { u: 'wan***@163.com', p: '抽中 +5 并发特权码', t: '3分钟前', vip: true },
+        { u: '863***@qq.com', p: '抽中 $0.88 发财金', t: '5分钟前', vip: false },
+        { u: '176***@163.com', p: '抽中 $1.88 一路发', t: '8分钟前', vip: true },
+        { u: '127***@qq.com', p: '抽中 $0.20 体验金', t: '11分钟前', vip: false },
+        { u: 'a19***@163.com', p: '抽中 $0.88 发财金', t: '15分钟前', vip: false },
+        { u: '794***@qq.com', p: '抽中 $12.88 镇店锦鲤', t: '19分钟前', vip: true },
+        { u: '146***@qq.com', p: '抽中 $0.50 好运金', t: '23分钟前', vip: false },
+        { u: 'chen***@gmail.com', p: '抽中 $1.88 一路发', t: '28分钟前', vip: true },
+        { u: '308***@qq.com', p: '抽中 $0.50 好运金', t: '34分钟前', vip: false },
+        { u: 'liu***@126.com', p: '抽中 +5 并发特权码', t: '41分钟前', vip: true },
+        { u: '125***@qq.com', p: '抽中 $0.88 发财金', t: '47分钟前', vip: false },
+        { u: 'zho***@qq.com', p: '抽中 $5.88 暴击金', t: '55分钟前', vip: true }
+      ];
+
+      function buildTickerRow(item, hiddenCopy) {
+        const row = document.createElement('div');
+        row.className = 'ticker-row';
+        if (hiddenCopy) row.setAttribute('aria-hidden', 'true');
+        const userSpan = document.createElement('span');
+        userSpan.className = 'ticker-user';
+        const b = document.createElement('b');
+        b.textContent = item.u;
+        userSpan.append(b, document.createTextNode(item.t));
+        const prizeSpan = document.createElement('span');
+        prizeSpan.className = item.vip ? 'ticker-prize vip' : 'ticker-prize';
+        prizeSpan.textContent = item.p;
+        row.append(userSpan, prizeSpan);
+        return row;
+      }
+
+      function renderTicker() {
+        const track = $('tickerTrack');
+        if (!track) return;
+        track.textContent = '';
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        feedItems.forEach((it) => track.appendChild(buildTickerRow(it, false)));
+        if (!reduced) {
+          feedItems.forEach((it) => track.appendChild(buildTickerRow(it, true)));
+        }
+      }
+
+      function prependTickerWin(maskedUser, prizeLabel) {
+        const isVip = /12\.88|5\.88|1\.88|并发/.test(prizeLabel);
+        feedItems.unshift({ u: maskedUser, p: `抽中 ${prizeLabel}`, t: '刚刚', vip: isVip });
+        if (feedItems.length > 18) feedItems.pop();
+        renderTicker();
+      }
+
+      $('btnTickerToggle').addEventListener('click', () => {
+        const vp = $('tickerViewport');
+        const paused = vp.classList.toggle('paused');
+        $('btnTickerToggle').textContent = paused ? '滚动' : '暂停';
+      });
+
+      renderTicker();
 
       // Auto-login immediately from Sub2API embedded `?token=`, or fall back to localStorage
       if (embeddedToken) {
