@@ -6,7 +6,11 @@
   <meta name="color-scheme" content="light dark">
   <script>
     try {
-      document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem("ns998-welfare-scheme") ?? "dark";
+      const pTheme = new URLSearchParams(location.search).get("theme");
+      const scheme = (pTheme === "light" || pTheme === "dark")
+        ? pTheme
+        : (localStorage.getItem("ns998-welfare-scheme") ?? "dark");
+      document.querySelector('meta[name="color-scheme"]').content = scheme;
     } catch {}
   </script>
   <title>每日签到 &amp; 幸运抽奖 - ns998</title>
@@ -794,9 +798,11 @@
         if (ps.length) requestAnimationFrame(draw);
       }
 
-      // 4. Live Cloud State & API Client
+      // 4. Live Cloud State & API Client (supports 0-click Sub2API embedded `?token=` + standalone email/sk- fallback)
+      const urlParams = new URLSearchParams(window.location.search);
+      const embeddedToken = (urlParams.get('token') || '').trim();
       let creds = null;
-      let userState = { points: 0, streak: 0, checked_in_today: false, recharged_cny: 0, unlocked_spin: false, history: [] };
+      let userState = { email: '', points: 0, streak: 0, checked_in_today: false, recharged_cny: 0, unlocked_spin: false, history: [] };
 
       function maskEmail(em) {
         const parts = String(em || '').split('@');
@@ -806,11 +812,14 @@
         return `${head}***@${parts[1]}`;
       }
 
-      async function callApi(action, email, api_key) {
+      async function callApi(action, authObj) {
+        const payload = authObj?.token
+          ? { action, token: authObj.token }
+          : { action, email: authObj?.email, api_key: authObj?.api_key };
         const res = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action, email, api_key })
+          body: JSON.stringify(payload)
         });
         const data = await res.json();
         return { status: res.status, data };
@@ -843,7 +852,8 @@
         $('authForm').classList.add('hidden');
         $('authHelp').style.display = 'none';
         $('authBound').classList.remove('hidden');
-        $('boundEmail').textContent = `已绑定：${maskEmail(creds.email)}`;
+        $('boundEmail').textContent = `当前账号：${maskEmail(creds.email || userState.email || '已登录会员')}`;
+        $('btnLogout').style.display = creds.token ? 'none' : '';
 
         const cny = Number(userState.recharged_cny || 0);
         if (cny >= 300) {
@@ -920,17 +930,21 @@
         }
       }
 
-      async function loadFullState(email, api_key, silent = false) {
+      async function loadFullState(authObj, silent = false) {
         $('btnBind').disabled = true;
         $('btnBind').textContent = '验证中...';
         try {
-          const { data } = await callApi('state', email, api_key);
+          const { data } = await callApi('state', authObj);
           if (!data?.ok) {
             if (!silent) openModal({ title: '⚠️ 账号验证未通过', sub: data?.message || '请检查注册邮箱与 sk- 密钥是否匹配！' });
             return false;
           }
-          creds = { email: email.trim().toLowerCase(), api_key: api_key.trim() };
-          try { localStorage.setItem('ns998-welfare-creds', JSON.stringify(creds)); } catch {}
+          if (authObj.token) {
+            creds = { token: authObj.token, email: data.email || '' };
+          } else {
+            creds = { email: authObj.email.trim().toLowerCase(), api_key: authObj.api_key.trim() };
+            try { localStorage.setItem('ns998-welfare-creds', JSON.stringify(creds)); } catch {}
+          }
           userState = data;
           renderState();
           return true;
@@ -945,7 +959,7 @@
 
       $('authForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        await loadFullState($('inpEmail').value, $('inpKey').value, false);
+        await loadFullState({ email: $('inpEmail').value, api_key: $('inpKey').value }, false);
       });
 
       $('btnLogout').addEventListener('click', () => {
@@ -966,14 +980,14 @@
         $('btnCheckin').disabled = true;
         $('btnCheckin').textContent = '打卡中...';
         try {
-          const { data } = await callApi('checkin', creds.email, creds.api_key);
+          const { data } = await callApi('checkin', creds);
           if (!data?.ok) {
             openModal({ title: '提示', sub: data?.message || '今日已打卡过啦！' });
-            await loadFullState(creds.email, creds.api_key, true);
+            await loadFullState(creds, true);
             return;
           }
           ding(); burst();
-          await loadFullState(creds.email, creds.api_key, true);
+          await loadFullState(creds, true);
           openModal({
             title: `✨ 打卡成功 (+${data.added_points} 积分)`,
             sub: `已连续签到 ${data.streak} 天，当前共 ${data.points} 积分！满 50 积分即可抽 1 次真兑换码。`
@@ -999,7 +1013,7 @@
         $('btnSpin').disabled = true;
         let result = null;
         try {
-          const { data } = await callApi('spin', creds.email, creds.api_key);
+          const { data } = await callApi('spin', creds);
           result = data;
         } catch {
           spinning = false;
@@ -1038,7 +1052,7 @@
             spinning = false;
             $('btnSpin').disabled = false;
             ding(); burst();
-            loadFullState(creds.email, creds.api_key, true);
+            loadFullState(creds, true);
             if (result.redeem_code) {
               openModal({
                 title: `🎉 恭喜抽中「${result.prize_label}」！`,
@@ -1061,15 +1075,29 @@
         tick();
       });
 
-      // Auto-restore saved credentials from localStorage on boot
-      try {
-        const saved = JSON.parse(localStorage.getItem('ns998-welfare-creds') || 'null');
-        if (saved?.email && saved?.api_key) {
-          $('inpEmail').value = saved.email;
-          $('inpKey').value = saved.api_key;
-          loadFullState(saved.email, saved.api_key, true);
-        }
-      } catch {}
+      // Auto-login immediately from Sub2API embedded `?token=`, or fall back to localStorage
+      if (embeddedToken) {
+        $('authForm').classList.add('hidden');
+        $('authHelp').style.display = 'none';
+        $('authBound').classList.remove('hidden');
+        $('boundEmail').textContent = '正在同步站内登录状态...';
+        loadFullState({ token: embeddedToken }, true).then((ok) => {
+          if (!ok) {
+            $('authBound').classList.add('hidden');
+            $('authForm').classList.remove('hidden');
+            $('authHelp').style.display = 'block';
+          }
+        });
+      } else {
+        try {
+          const saved = JSON.parse(localStorage.getItem('ns998-welfare-creds') || 'null');
+          if (saved?.email && saved?.api_key) {
+            $('inpEmail').value = saved.email;
+            $('inpKey').value = saved.api_key;
+            loadFullState({ email: saved.email, api_key: saved.api_key }, true);
+          }
+        } catch {}
+      }
       renderState();
     })();
   </script>
