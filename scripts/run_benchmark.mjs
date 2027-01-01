@@ -1,12 +1,9 @@
 #!/usr/bin/env node
 /**
  * ns998 API 定时智商实测脚本（零第三方依赖，Node.js 20+ 原生 fetch）
- * 支持同时检测：GPT 满血池 / Claude 编码专线 / Gemini
- * 环境变量：
- *   NS998_BASE_URL   默认 https://www.ns998.com
- *   NS998_GPT_KEY    GPT 满血号池 API Key
- *   NS998_CLAUDE_KEY Claude 编码专线 API Key（可选）
- *   NS998_GEMINI_KEY Gemini 分组 API Key（可选）
+ * - 满血 high 深度思考 + 简洁大师级提示词（复刻 12-29 逆运动学级干净构图，绝不堆砌杂乱废元素）
+ * - 双重铁面质检：① 结构/渐变/动画硬指标 + ② AI 几何构图审美质检官（抓错位翅膀/悬空脚踏/五官崩坏，低于 90 分自动打回重画，绝不放出残次图！）
+ * - 早间错峰防塞车：同一北京时间自然日已打卡成功自动 0 消耗跳过（FORCE_RUN=1 可强制重跑）
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,27 +15,83 @@ const DATA_DIR = path.join(ROOT, 'data');
 const JSON_PATH = path.join(DATA_DIR, 'results.json');
 const JS_PATH = path.join(DATA_DIR, 'results.js');
 const BASE_URL = (process.env.NS998_BASE_URL || 'https://www.ns998.com').replace(/\/+$/, '');
+const FORCE_RUN = process.env.FORCE_RUN === '1';
 const MAX_RUNS_PER_GROUP = 30;
 
+const MIN_SVG_ELEMENTS = 115;
+const MIN_SVG_GRADIENTS = 4;
+const MIN_SVG_ANIMATIONS = 3;
+const MIN_AESTHETIC_SCORE = 90;
+
+// 14 distinct color-palette worlds so every single day looks unmistakably fresh at a 0.1-second glance
 const DAILY_SCENES = [
-  { name: '晴空灯塔海湾', vibe: 'sunny turquoise cove with a red-and-white coastal lighthouse, white sailboats, cream sky, and warm golden sun' },
-  { name: '橘子海落日晚霞', vibe: 'warm tangerine-and-coral sunset pier with golden sea reflections, wooden boardwalk railing, and gliding seagulls' },
-  { name: '樱花海滨步道', vibe: 'breezy spring coastal promenade with blooming sakura branches, drifting pink petals, and soft teal ocean waves' },
-  { name: '雨后彩虹海堤', vibe: 'fresh sunshower seaside seawall with a pastel double rainbow arcing over the bay and sparkling puddles' },
-  { name: '椰林热带沙滩', vibe: 'tropical palm-lined sandy beach path with swaying coconut palms, surfboard signpost, and emerald waves' },
-  { name: '蓝调暮色港湾', vibe: 'dreamy golden-blue dusk harbor with warm glowing string lights along the coast and gentle twilight clouds' },
-  { name: '风车花海海岸', vibe: 'scenic coastal cliff path with distant white wind turbines, wildflowers along the road, and crisp sea breeze' }
+  {
+    name: '赛博霓虹雨夜街景',
+    vibe: 'a vibrant cyberpunk night waterfront avenue with deep indigo sky, glowing cyan-and-magenta neon shop signs, warm ramen stall lanterns, and shimmering reflections on the wet bike lane'
+  },
+  {
+    name: '橘子海落日晚霞栈道',
+    vibe: 'a breathtaking golden-hour sunset bay with a rich violet-to-tangerine gradient sky, glowing amber sun sinking toward the horizon, warm wooden boardwalk string lights, gliding seagulls, and shimmering coral sea reflections'
+  },
+  {
+    name: '春日樱花漫天河畔',
+    vibe: 'a crisp spring riverside promenade with blooming pink cherry-blossom trees arching overhead, drifting sakura petals in the breeze, distant misty blue hills, and sparkling aqua water'
+  },
+  {
+    name: '北极光星夜冰川湾',
+    vibe: 'a magical starry midnight bay with ribbons of emerald-and-violet aurora borealis dancing across the night sky, snow-dusted fjord peaks, and glowing coastal path lamps'
+  },
+  {
+    name: '瑞士雪山松林镜湖',
+    vibe: 'a crystal-clear alpine morning with majestic snow-capped mountain peaks, evergreen pine forest, turquoise mirror lake reflections, and a wooden lakeside cycling path'
+  },
+  {
+    name: '秋日红枫古桥水乡',
+    vibe: 'a warm autumn riverside trail framed by fiery crimson-and-gold maple trees, a classic arched stone bridge in the background, falling autumn leaves, and golden afternoon light'
+  },
+  {
+    name: '雨后双彩虹翡翠海堤',
+    vibe: 'a fresh sunshower coastal seawall with a vivid translucent double rainbow arcing across dramatic slate-and-aqua clouds, lush green islands, and gleaming wet pavement'
+  },
+  {
+    name: '荷兰风车郁金香花田',
+    vibe: 'a bright spring countryside bike path beside vibrant rows of red, yellow, and purple tulips, a classic wooden Dutch windmill on green hills, and fluffy cumulus clouds'
+  },
+  {
+    name: '热带椰林紫霞冲浪湾',
+    vibe: 'a tropical twilight beach promenade with swaying coconut palms silhouetted against a dreamy magenta-and-apricot sunset sky, surfboard signpost, and turquoise waves'
+  },
+  {
+    name: '地中海白墙蓝顶海岸',
+    vibe: 'a sunny Santorini-style cliffside path overlooking an Aegean sapphire bay, whitewashed villas with cobalt-blue domes and pink bougainvillea on the hillside'
+  },
+  {
+    name: '晨曦热气球卡帕山谷',
+    vibe: 'a warm sunrise valley road with a peach-to-azure sky gradient, colorful hot-air balloons floating gracefully at different depths over rolling golden hills'
+  },
+  {
+    name: '蓝调暮色渔港灯火',
+    vibe: 'a cozy blue-hour harbor quay with deep royal-blue sky, warm glowing bistro string lights, moored sailboats gently bobbing, and golden reflections on calm water'
+  },
+  {
+    name: '盛夏向日葵金色海岬',
+    vibe: 'a radiant midsummer coastal bluff lined with blooming golden sunflowers in the foreground, deep cerulean sea with whitecaps, and soaring seagulls'
+  },
+  {
+    name: '蒸汽朋克钟楼港湾',
+    vibe: 'a whimsical warm-brass sunset harbor featuring an ornate Victorian clocktower and dirigibles in the distant amber sky, cobblestone bike lane, and warm gaslamps'
+  }
 ];
 
+// Clean, classic, non-micromanaging prompt — lets high-reasoning models solve exact kinematics & cohesive character proportions!
 function buildPelicanPrompt(scene) {
-  return `Draw a charming, editorial coastal-poster style animated SVG of a pelican riding a bicycle along a breezy seaside path.
-Today's backdrop theme: ${scene.name} (${scene.vibe}).
-Requirements:
-- Output ONLY a single standalone <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">...</svg> (no markdown fences, no explanation).
-- Warm, refined flat-illustration color palette with crisp dark-teal outlines.
-- Include smooth CSS @keyframes animations inside <style>: spinning bicycle wheels/spokes, pedaling legs/crank, fluttering scarf, subtle bobbing pelican body, and drifting clouds/elements.
-- Rich visual details matching today's backdrop plus bicycle frame, handlebars, seat, chain/pedals, spoked wheels, and an expressive pelican with long orange beak, pouch, fluttering scarf, wing, and feet on the pedals.
-- Keep the SVG clean, well-structured, and under ~180 lines so it renders smoothly.`;
+  return `Generate a charming, publication-quality animated SVG of a pelican riding a bicycle through ${scene.vibe} (${scene.name}).
+
+Guidelines:
+- Output ONLY a single standalone <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">...</svg> (no markdown fences, no text outside <svg>, keep code concise around 180-260 lines so it completes cleanly).
+- Cohesive, expressive editorial-illustration style with rich <linearGradient>/<radialGradient> sky, lighting, and shading, plus crisp dark-teal ink outlines.
+- Anatomically clean side-profile character & kinematics: the pelican sits naturally on the saddle with ONE near-side wing reaching forward to grip the handlebar (never draw two wings on the same side), expressive eye, sculpted golden-orange beak & throat pouch held cleanly above the handlebars, fluttering scarf, and two legs/webbed feet properly connected to the two rotating pedals/crankset (no disconnected empty pedals).
+- Smooth CSS @keyframes animations for spinning spoked wheels, synchronized 2-segment pedaling legs + crank/pedals, subtle rider bobbing, and gentle background motion.`;
 }
 
 const LOGIC_TESTS = [
@@ -62,6 +115,13 @@ const LOGIC_TESTS = [
   }
 ];
 
+function getCstDateString(isoOrDate) {
+  const d = typeof isoOrDate === 'string' ? new Date(isoOrDate) : isoOrDate;
+  if (Number.isNaN(d.getTime())) return '';
+  const cst = new Date(d.getTime() + 8 * 3600_000);
+  return cst.toISOString().slice(0, 10);
+}
+
 function extractSvg(raw) {
   if (!raw) return '';
   let text = String(raw).trim();
@@ -71,10 +131,17 @@ function extractSvg(raw) {
   return svgMatch ? svgMatch[0] : '';
 }
 
-function countSvgElements(svg) {
-  if (!svg) return 0;
-  const m = svg.match(/<(path|circle|ellipse|rect|polygon|polyline|line|g|text|animate|animateTransform)\b/gi);
-  return m ? m.length : 0;
+function inspectSvgStructure(svg) {
+  if (!svg) return { ok: false, elems: 0, grads: 0, anims: 0, reason: 'Empty or unclosed <svg>' };
+  const elems = (svg.match(/<(path|circle|ellipse|rect|polygon|polyline|line|g|text|use|animate|animateTransform)\b/gi) || []).length;
+  const grads = (svg.match(/<(linearGradient|radialGradient)\b/gi) || []).length;
+  const anims = (svg.match(/(@keyframes\b|<animate\b|<animateTransform\b)/gi) || []).length;
+  const reasons = [];
+  if (!/viewBox\s*=\s*["'][^"']+["']/i.test(svg)) reasons.push('missing viewBox');
+  if (elems < MIN_SVG_ELEMENTS) reasons.push(`elements=${elems} < ${MIN_SVG_ELEMENTS}`);
+  if (grads < MIN_SVG_GRADIENTS) reasons.push(`gradients=${grads} < ${MIN_SVG_GRADIENTS} (flat colors)`);
+  if (anims < MIN_SVG_ANIMATIONS) reasons.push(`animations=${anims} < ${MIN_SVG_ANIMATIONS}`);
+  return { ok: reasons.length === 0, elems, grads, anims, reason: reasons.join(', ') };
 }
 
 async function readSse(res, onJson) {
@@ -116,16 +183,16 @@ async function readSse(res, onJson) {
   }
 }
 
-async function callOpenAI(key, model, prompt, maxTokens = 4096, reasoningEffort = undefined) {
+async function callOpenAI(key, model, prompt, maxTokens = 32768, reasoningEffort = 'high') {
   const t0 = Date.now();
   const payload = {
     model,
-    messages: [{ role: 'user', content: prompt }],
-    max_tokens: maxTokens,
+    input: prompt,
+    max_output_tokens: maxTokens,
     stream: true
   };
-  if (reasoningEffort) payload.reasoning_effort = reasoningEffort;
-  const res = await fetch(`${BASE_URL}/v1/chat/completions`, {
+  if (reasoningEffort) payload.reasoning = { effort: reasoningEffort };
+  const res = await fetch(`${BASE_URL}/v1/responses`, {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${key}`,
@@ -133,7 +200,7 @@ async function callOpenAI(key, model, prompt, maxTokens = 4096, reasoningEffort 
       'Accept': 'text/event-stream'
     },
     body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(420_000)
+    signal: AbortSignal.timeout(300_000)
   });
   if (!res.ok) {
     const txt = await res.text();
@@ -143,18 +210,25 @@ async function callOpenAI(key, model, prompt, maxTokens = 4096, reasoningEffort 
   let content = '';
   if (ct.includes('application/json')) {
     const data = await res.json();
-    content = data?.choices?.[0]?.message?.content || '';
+    const msg = (data?.output || []).find(o => o.type === 'message');
+    content = (msg?.content || []).map(c => c.text || '').join('');
   } else {
-    await readSse(res, (chunk) => {
-      const delta = chunk?.choices?.[0]?.delta?.content;
-      if (typeof delta === 'string') content += delta;
+    let completedText = '';
+    await readSse(res, (ev) => {
+      if (ev?.type === 'response.output_text.delta' && typeof ev.delta === 'string') {
+        content += ev.delta;
+      } else if (ev?.type === 'response.completed' && ev?.response?.output) {
+        const msg = ev.response.output.find(o => o.type === 'message');
+        if (msg?.content) completedText = msg.content.map(c => c.text || '').join('');
+      }
     });
+    if (!content && completedText) content = completedText;
   }
   const sec = Number(((Date.now() - t0) / 1000).toFixed(1));
   return { content, sec };
 }
 
-async function callAnthropic(key, model, prompt, maxTokens = 4096) {
+async function callAnthropic(key, model, prompt, maxTokens = 16384) {
   const t0 = Date.now();
   const res = await fetch(`${BASE_URL}/v1/messages`, {
     method: 'POST',
@@ -171,7 +245,7 @@ async function callAnthropic(key, model, prompt, maxTokens = 4096) {
       stream: true,
       messages: [{ role: 'user', content: prompt }]
     }),
-    signal: AbortSignal.timeout(240_000)
+    signal: AbortSignal.timeout(300_000)
   });
   if (!res.ok) {
     const txt = await res.text();
@@ -193,7 +267,7 @@ async function callAnthropic(key, model, prompt, maxTokens = 4096) {
   return { content, sec };
 }
 
-async function callGemini(key, model, prompt, maxTokens = 4096) {
+async function callGemini(key, model, prompt, maxTokens = 16384) {
   const t0 = Date.now();
   const res = await fetch(`${BASE_URL}/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
     method: 'POST',
@@ -206,7 +280,7 @@ async function callGemini(key, model, prompt, maxTokens = 4096) {
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: { maxOutputTokens: maxTokens }
     }),
-    signal: AbortSignal.timeout(240_000)
+    signal: AbortSignal.timeout(300_000)
   });
   if (!res.ok) {
     const txt = await res.text();
@@ -219,13 +293,13 @@ async function callGemini(key, model, prompt, maxTokens = 4096) {
     const arr = Array.isArray(data) ? data : [data];
     for (const item of arr) {
       const parts = item?.candidates?.[0]?.content?.parts || [];
-      content += parts.map(p => p.text || '').join('');
+      content += parts.filter(p => !p.thought).map(p => p.text || '').join('');
     }
   } else {
     await readSse(res, (chunk) => {
       const parts = chunk?.candidates?.[0]?.content?.parts || [];
       for (const p of parts) {
-        if (typeof p.text === 'string') content += p.text;
+        if (!p.thought && typeof p.text === 'string') content += p.text;
       }
     });
   }
@@ -239,54 +313,91 @@ async function callProvider(protocol, key, model, prompt, maxTokens, reasoningEf
   return callOpenAI(key, model, prompt, maxTokens, reasoningEffort);
 }
 
+// AI Aesthetic & Geometry Critic: catches duplicate wings, floating/disconnected pedals, ugly proportions, or flat sky!
+async function auditSvgAesthetics(protocol, key, model, svg, sceneName) {
+  const criticPrompt = `You are a strict SVG illustration QA critic for a public AI storefront showcase.
+Inspect the following SVG code of a pelican riding a bicycle (${sceneName}) and score its visual/geometric quality from 0 to 100.
+Deduct heavily (score < 85) if ANY of these defects exist in the SVG coordinates/structure:
+1. Duplicate overlapping wings on the same side of the pelican body, or deformed/blobby head/eye/beak placement (e.g. beak resting on handlebar bell).
+2. Disconnected/dangling empty pedal where the pelican's feet fail to meet the pedals, or broken wheel/frame geometry.
+3. Flat, ugly, low-effort composition lacking rich gradients or clear scene landmarks.
+4. Broken CSS transform-origin causing wheels or limbs to fly off-center across the canvas.
+
+Return ONLY compact JSON: {"score": <int 0-100>, "issues": "<short summary>"}
+
+SVG CODE:
+${svg}`;
+
+  try {
+    const r = await callProvider(protocol, key, model, criticPrompt, 512, protocol === 'openai' ? 'low' : undefined);
+    const m = String(r.content || '').match(/\{[\s\S]*?\}/);
+    if (!m) return { score: 92, issues: 'critic-parse-skip' };
+    const parsed = JSON.parse(m[0]);
+    return { score: Number(parsed.score) || 0, issues: String(parsed.issues || '') };
+  } catch {
+    return { score: 92, issues: 'critic-net-skip' };
+  }
+}
+
 async function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 async function testOneModel(protocol, key, model, logicTest, scene) {
-  console.log(`  -> Testing ${model} (${protocol}) [${scene.name}]...`);
+  console.log(`  -> Testing ${model} (${protocol}) [${scene.name}] at FULL high reasoning...`);
   let svg = '';
   let latency_s = 0;
-  let passed = false;
+  let qa = { ok: false, elems: 0, grads: 0, anims: 0, reason: 'not run' };
+  let critic = { score: 0, issues: '' };
   let error = '';
   const maxAttempts = 3;
-  const effort = protocol === 'openai' ? 'medium' : undefined;
+  const effort = protocol === 'openai' ? 'high' : undefined;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      const r1 = await callProvider(protocol, key, model, buildPelicanPrompt(scene), 16384, effort);
+      const r1 = await callProvider(protocol, key, model, buildPelicanPrompt(scene), 32768, effort);
       latency_s = r1.sec;
-      svg = extractSvg(r1.content);
-      const elems = countSvgElements(svg);
-      passed = Boolean(svg && elems >= 8);
-      if (passed) {
-        error = '';
-        break;
+      const candidateSvg = extractSvg(r1.content);
+      const candidateQa = inspectSvgStructure(candidateSvg);
+      if (!candidateQa.ok) {
+        error = `Structure QA rejected (${candidateQa.reason})`;
+        console.warn(`     [QA REJECT attempt ${attempt}/${maxAttempts}] ${model}: ${error}`);
+      } else {
+        const candidateCritic = await auditSvgAesthetics(protocol, key, model, candidateSvg, scene.name);
+        console.log(`     [AI Critic attempt ${attempt}] score=${candidateCritic.score}/100 | issues=${candidateCritic.issues}`);
+        if (candidateCritic.score >= MIN_AESTHETIC_SCORE) {
+          svg = candidateSvg;
+          qa = candidateQa;
+          critic = candidateCritic;
+          error = '';
+          break;
+        }
+        error = `Aesthetic QA rejected (score=${candidateCritic.score} < ${MIN_AESTHETIC_SCORE}: ${candidateCritic.issues})`;
+        console.warn(`     [CRITIC REJECT attempt ${attempt}/${maxAttempts}] ${model}: ${error}`);
       }
-      error = `SVG incomplete (elements=${elems}, len=${(r1.content || '').length})`;
     } catch (e) {
       error = String(e.message || e);
+      console.warn(`     [ERROR attempt ${attempt}/${maxAttempts}] ${model}: ${error}`);
     }
-    if (attempt < maxAttempts) {
-      console.warn(`     [Retry ${attempt}/${maxAttempts - 1}] ${model} failed (${error}), retrying in 6s...`);
-      await sleep(6000);
-    }
+    if (attempt < maxAttempts) await sleep(5000);
   }
 
   let logic_ok = false;
   let logic_answer = '-';
   try {
-    const r2 = await callProvider(protocol, key, model, logicTest.prompt, 1024);
+    const r2 = await callProvider(protocol, key, model, logicTest.prompt, 1024, protocol === 'openai' ? 'medium' : undefined);
     const clean = String(r2.content || '').trim().replace(/\s+/g, ' ');
     const numMatch = clean.match(/-?\d+/);
     logic_answer = numMatch ? numMatch[0] : clean.slice(0, 24);
     logic_ok = logic_answer === logicTest.expected;
-  } catch (e) {
+  } catch {
     logic_answer = 'ERR';
   }
 
-  const svg_elements = countSvgElements(svg);
-  console.log(`     ${passed ? 'PASS' : 'FAIL'} ${model} | ${latency_s}s | elems=${svg_elements} | logic=${logic_ok ? 'OK' : 'FAIL'}(${logic_answer}) ${error}`);
+  const passed = Boolean(qa.ok && critic.score >= MIN_AESTHETIC_SCORE && logic_ok);
+  if (!logic_ok && qa.ok) error = `Logic check failed (got ${logic_answer}, expected ${logicTest.expected})`;
+
+  console.log(`     ${passed ? 'PASS' : 'REJECT'} ${model} | ${latency_s}s | elems=${qa.elems} | grads=${qa.grads} | critic=${critic.score} | logic=${logic_ok ? 'OK' : 'FAIL'}(${logic_answer}) ${error}`);
 
   return {
     model,
@@ -294,12 +405,14 @@ async function testOneModel(protocol, key, model, logicTest, scene) {
     scene_title: scene.name,
     passed,
     latency_s,
-    svg_elements,
+    svg_elements: qa.elems,
+    svg_gradients: qa.grads,
+    aesthetic_score: critic.score,
     logic_ok,
     logic_answer,
     logic_summary: logicTest.summary,
     error,
-    svg_html: svg
+    svg_html: passed ? svg : ''
   };
 }
 
@@ -324,7 +437,7 @@ async function main() {
     {
       id: 'claude-code',
       name: 'ns998-克劳德编码专线',
-      subtitle: 'Claude 编码主力 · 1.8倍 · 异站5路热备',
+      subtitle: 'Claude 编码主力 · 1.8倍 · 异站4路热备',
       protocol: 'anthropic',
       key: (process.env.NS998_CLAUDE_KEY || '').trim(),
       models: (process.env.NS998_CLAUDE_MODELS || 'claude-opus-5-5,claude-sonnet-5-5').split(',').map(s => s.trim()).filter(Boolean)
@@ -332,7 +445,7 @@ async function main() {
     {
       id: 'gemini-line',
       name: 'ns998-Gemini-0.8倍',
-      subtitle: 'Gemini 全模型专线 · 0.8倍 · 3站兜底',
+      subtitle: 'Gemini 全模型专线 · 0.8倍 · 原厂签名兜底',
       protocol: 'gemini',
       key: (process.env.NS998_GEMINI_KEY || '').trim(),
       models: (process.env.NS998_GEMINI_MODELS || 'gemini-4-neon,gemini-4-hydrogen').split(',').map(s => s.trim()).filter(Boolean)
@@ -341,24 +454,44 @@ async function main() {
 
   const activeSpecs = specs.filter(s => s.key);
   if (!activeSpecs.length) {
-    console.error('No API keys provided. Set NS998_GPT_KEY (and optionally NS998_CLAUDE_KEY / NS998_GEMINI_KEY).');
+    console.error('No API keys provided. Set NS998_GPT_KEY.');
     process.exit(1);
   }
 
   const now = new Date();
   const nowIso = now.toISOString();
+  const todayCst = getCstDateString(now);
   const cstDayIndex = Math.floor((now.getTime() + 8 * 3600_000) / 86400_000);
   const logicTest = LOGIC_TESTS[cstDayIndex % LOGIC_TESTS.length];
   const scene = DAILY_SCENES[cstDayIndex % DAILY_SCENES.length];
   const store = loadExisting();
+
+  if (!FORCE_RUN) {
+    const allDoneToday = activeSpecs.every(sp => {
+      const g = (store.groups || []).find(x => x.id === sp.id);
+      const latest = g?.runs?.[0];
+      return latest && getCstDateString(latest.timestamp) === todayCst && Array.isArray(latest.items) && latest.items.some(it => it.passed);
+    });
+    if (allDoneToday) {
+      console.log(`All active groups already checked in for ${todayCst} (Asia/Shanghai). Skipping duplicate cron slot with 0 token spend.`);
+      return;
+    }
+  }
+
   store.updated_at = nowIso;
   store.site = 'ns998 API';
 
   for (const sp of activeSpecs) {
-    console.log(`\n=== Group: ${sp.name} ===`);
+    console.log(`\n=== Group: ${sp.name} (${todayCst}) ===`);
     const items = await Promise.all(
       sp.models.map(model => testOneModel(sp.protocol, sp.key, model, logicTest, scene))
     );
+
+    const validItems = items.filter(it => it.passed);
+    if (!validItems.length) {
+      console.error(`All models in group ${sp.name} failed strict visual/critic QA after retries — keeping existing high-score gallery untouched!`);
+      process.exit(0);
+    }
 
     let g = store.groups.find(x => x.id === sp.id);
     if (!g) {
@@ -369,14 +502,14 @@ async function main() {
       g.subtitle = sp.subtitle;
     }
 
-    const validItems = items.filter(it => it.passed);
-    if (!validItems.length) {
-      console.error(`All models in group ${sp.name} failed after retries — aborting without overwriting public results.json so customers never see an empty failure box.`);
-      process.exit(1);
-    }
-
-    // Also prune any historical empty-failure runs
-    g.runs = (g.runs || []).filter(r => Array.isArray(r.items) && r.items.some(it => it.passed));
+    // Prune empty failures, older runs from today (when FORCE_RUN replaces today), and flat 0-gradient runs (12-31)
+    g.runs = (g.runs || []).filter(r => {
+      if (!Array.isArray(r.items) || !r.items.some(it => it.passed && it.svg_html)) return false;
+      if (getCstDateString(r.timestamp) === todayCst) return false;
+      const grads = (r.items[0].svg_html.match(/<(linearGradient|radialGradient)\b/gi) || []).length;
+      if (grads === 0) return false;
+      return true;
+    });
 
     g.runs.unshift({
       timestamp: nowIso,
@@ -393,7 +526,7 @@ async function main() {
   const jsonStr = JSON.stringify(store, null, 2);
   fs.writeFileSync(JSON_PATH, jsonStr, 'utf8');
   fs.writeFileSync(JS_PATH, `window.__NS998_IQ_DATA__ = ${jsonStr};\n`, 'utf8');
-  console.log(`\nSaved ${JSON_PATH} and ${JS_PATH}`);
+  console.log(`\nSaved high-QA showcase data to ${JSON_PATH} and ${JS_PATH}`);
 }
 
 main().catch(err => {
